@@ -5,11 +5,10 @@ import { journeyLink, readJourneyDay, readRideOptions } from '../src/core/rideLi
 import { numbered } from '../src/core/catalog.ts'
 import { run } from '../src/core/motion.ts'
 import { start, today, MIN } from '../src/core/time.ts'
-import { adventures } from '../src/core/rides.ts'
 
 load()
 const day = today(Date.parse('2026-12-16T12:00:00Z'))
-const selected = run(numbered.get('22691'), day, start(day) + MIN * 1320)
+const selected = run(numbered.get('747'), day, start(day) + MIN * 1320)
 const origin = new URL('https://example.org/?near=private&search=example#local')
 const state = {
   selected,
@@ -34,11 +33,11 @@ test('sharing a service keeps its origin day and strips private URL state', () =
   const live = journeyLink(origin, state)
   assert.equal(
     live.href,
-    'https://example.org/?train=22691&date=2026-12-16&view=3d&light=night&camera=window&side=right',
+    'https://example.org/?train=747&date=2026-12-16&view=3d&light=night&camera=window&side=right',
   )
   assert.equal(
-    journeyLink(origin, { three: false, station: 'SBC' }).href,
-    'https://example.org/?station=SBC',
+    journeyLink(origin, { three: false, station: 'DHA' }).href,
+    'https://example.org/?station=DHA',
   )
   const replay = journeyLink(origin, { ...state, live: false })
   const options = readRideOptions(replay.searchParams, false)
@@ -51,11 +50,11 @@ test('sharing a service keeps its origin day and strips private URL state', () =
 test('scenic links start at the landmark and ignore unrelated train parameters', () => {
   const url = journeyLink(origin, {
     ...state,
-    adventure: adventures[0],
+    adventure: { slug: 'padma-bridge' },
     angle: 'front',
     live: false,
   })
-  assert.equal(url.search, '?ride=chenab&light=night')
+  assert.equal(url.search, '?ride=padma-bridge&light=night')
   const options = readRideOptions(new URLSearchParams('km=12&angle=test&sight=other'), true)
   assert.equal(options.angle, 'front')
   assert.equal(options.km, undefined)

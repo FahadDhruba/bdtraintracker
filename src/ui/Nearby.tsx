@@ -49,7 +49,7 @@ export function Nearby() {
         <p className="note">Your location stays on this device.</p>
         <Heading title="Try a location" />
         <div className="rows">
-          {['BVI', 'SBC', 'NDLS', 'TBM', 'HWH'].map((c) => (
+          {['DHA', 'JDP', 'CTG', 'SNT', 'IBR'].map((c) => (
             <StationRow key={c} code={c} action={() => a.pin(point(c), name(c))} />
           ))}
         </div>

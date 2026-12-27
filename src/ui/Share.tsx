@@ -3,6 +3,7 @@ import { Camera, Check, Copy, Download, Mail, Share } from 'lucide-react'
 import { Panorama } from '../Panorama'
 import { name } from '../core/catalog'
 import { useApp } from './controller'
+import { site, fileName } from '../core/site'
 
 export function SharePanel() {
   const a = useApp(),
@@ -14,8 +15,9 @@ export function SharePanel() {
   // Keep a single URL for the frame, its QR code and all share actions.
   const [href] = useState(() => (home ? a.mapLink.href : a.shareLink.href))
   const title =
-    (scene?.title ?? (station ? name(station) : t ? t.num + ' · ' + t.name : 'India by rail')) +
-    ' · TrainRadar'
+    (scene?.title ?? (station ? name(station) : t ? t.num + ' · ' + t.name : site.tagline)) +
+    ' · ' +
+    site.name
   const dark = a.dark
   const poster = useRef<HTMLDivElement>(null)
   const [card, setCard] = useState<{ file: File; url: string }>()
@@ -40,12 +42,10 @@ export function SharePanel() {
     setCard(undefined)
     setFailed(false)
     const url = new URL(href)
-    // Cards are portable even when exported from a local or preview site.
-    const publicLink = 'https://trainradar.co.in/' + url.search
     import('./postcard')
       .then(({ postcard, ridePrint }) => {
         if (!active) return
-        const info = { scene, station, train: t, day, dark, href: publicLink }
+        const info = { scene, station, train: t, day, dark, href: url.href }
         if (print && shot) return ridePrint(info, shot)
         return postcard(info, poster.current?.querySelector('svg') ?? null)
       })
@@ -53,10 +53,7 @@ export function SharePanel() {
         if (!active || !blob) return
         const file = new File(
           [blob],
-          'TrainRadar-' +
-            (scene?.slug ?? station ?? t?.num ?? 'India') +
-            (print ? '-view' : '') +
-            '.png',
+          fileName + (scene?.slug ?? station ?? t?.num ?? 'map') + (print ? '-view' : '') + '.png',
           { type: 'image/png' },
         )
         src = URL.createObjectURL(blob)
@@ -177,7 +174,7 @@ export function SharePanel() {
         <p className="note">
           Scan the card to{' '}
           {home
-            ? 'explore India’s railways'
+            ? 'explore the railway map'
             : scene
               ? 'open this 3D ride'
               : station

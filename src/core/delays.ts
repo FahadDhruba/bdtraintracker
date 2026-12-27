@@ -1,9 +1,9 @@
 import { enabled } from './motion.ts'
-import { stationTrains, type Train } from './catalog.ts'
+import { shortDistance, stationTrains, type Train } from './catalog.ts'
 import { DAY, MIN, start, today } from './time.ts'
 import type { BoardReport } from './reports.ts'
 
-// Mirrors scripts/station_delays.py. Cancelled calls have no arrival time.
+// Cancelled calls have no arrival time.
 // Keep raw coverage separate from arrivals with a like-for-like reference.
 export type LateService = [number: string, scheduled: number, delay: number]
 export type DelayRow = [
@@ -133,8 +133,7 @@ export function recentDelays(
   const row: DelayRow = [0, 0, 0, 0, 0, 0, 0]
   const examples: LateService[] = []
   for (const train of services) {
-    if (train.regional || train.group === 5 || train.group === 7 || train.motionClass === 'EMU')
-      continue
+    if (train.regional || shortDistance(train)) continue
     for (let i = 1; i < train.stops.length; i++) {
       const [station, due] = train.stops[i]
       if (station !== code) continue

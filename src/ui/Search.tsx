@@ -19,6 +19,8 @@ import { stationMatches, search, between } from '../core/explore'
 import { useApp } from './controller'
 import { Back, Heading, Hint, Row, StationRow, More } from './common'
 import { enquiryUrl } from './detailParts'
+import { features } from '../core/features'
+import { trainNumber } from '../core/link'
 
 export function HomeSearch() {
   const a = useApp()
@@ -42,14 +44,14 @@ export function HomeSearch() {
 }
 
 const cities: [string, string][] = [
-  ['Mumbai', 'CSMT'],
-  ['Bengaluru', 'SBC'],
-  ['New Delhi', 'NDLS'],
-  ['Chennai', 'MAS'],
-  ['Kolkata', 'HWH'],
-  ['Hyderabad', 'SC'],
-  ['Pune', 'PUNE'],
-  ['Goa', 'MAO'],
+  ['Dhaka', 'DHA'],
+  ['Chattogram', 'CTG'],
+  ['Sylhet', 'SYL'],
+  ['Rajshahi', 'RAJ'],
+  ['Khulna', 'KHL'],
+  ['Rangpur', 'RNG'],
+  ['Mymensingh', 'MYM'],
+  ["Cox's Bazar", 'CXB'],
 ]
 export function Cities() {
   const a = useApp()
@@ -93,7 +95,7 @@ export function FindPanel() {
   )
   const exact = hits.find((t) => t.num.toLowerCase() === term.toLowerCase())
   const missingNotices =
-    !exact && /^\d{5}[A-Z]?$/i.test(term)
+    !exact && trainNumber.test(term.toUpperCase())
       ? [...a.updates.cancellations.values()]
           .filter((n) => n.number === term.toUpperCase())
           .sort((x, y) => y.day - x.day)
@@ -204,7 +206,7 @@ export function FindPanel() {
             <Cities />
             <Heading title="Explore a train" />
             <div className="rows">
-              {['20608', '12627', '12951', '26401'].map(
+              {['701', '787', '813', '825'].map(
                 (id) => numbered.has(id) && <Row key={id} train={numbered.get(id)} />,
               )}
             </div>
@@ -217,7 +219,7 @@ export function FindPanel() {
                   {n.number} · {dayLabel(n.day)} · Reported cancelled
                   {n.from && n.to ? ' · ' + n.from + ' → ' + n.to : ''}.{' '}
                   <a href={enquiryUrl} target="_blank" rel="noreferrer">
-                    Check NTES
+                    Check with Bangladesh Railway
                   </a>
                 </span>
               </p>
@@ -267,10 +269,11 @@ export function FindPanel() {
             {!a.complete && <p className="note">Loading the rest of the timetable…</p>}
             {a.complete && !places.length && !hits.length && !missingNotices.length && (
               <Hint icon={<Search />} title="No matches in the timetable">
-                Try a station code like SBC, a five-digit number, or “fastest train in Goa”.
+                Try a station like Sylhet, a train number like 701, or “fastest train near Dhaka”.
+                Mail, commuter and local trains aren’t included yet.
               </Hint>
             )}
-            {/^\d{5}$/.test(term) && (
+            {features.reports && trainNumber.test(term) && (
               <button
                 className="wide-link"
                 disabled={busy}

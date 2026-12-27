@@ -1,3 +1,4 @@
+import { trainNumber } from './link.ts'
 import { numbered, point, stations, type Point, type Train } from './catalog.ts'
 import { km as distanceKm, nearestOn, route } from './geometry.ts'
 import {
@@ -137,14 +138,14 @@ function mapFix(row: unknown[], stamp: number, issued: number, now: number): Fix
     row.length !== 14 ||
     live !== 1 ||
     typeof num !== 'string' ||
-    !/^\d{5}[A-Z]?$/.test(num) ||
+    !trainNumber.test(num) ||
     typeof offset !== 'number' ||
     !Number.isInteger(offset) ||
     offset < 0 ||
     offset > 6 ||
     typeof lat !== 'number' ||
     typeof lng !== 'number' ||
-    !(lat >= 6 && lat <= 38 && lng >= 67 && lng <= 99) ||
+    !(lat >= 20 && lat <= 27 && lng >= 88 && lng <= 93) ||
     typeof delay !== 'number' ||
     !Number.isInteger(delay) ||
     delay < -180 ||

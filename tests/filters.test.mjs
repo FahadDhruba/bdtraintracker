@@ -13,9 +13,9 @@ test('the first tap isolates one type, multi-select adds more, clearing the last
   assert.deepEqual(toggleType([1, 0], 1), [0])
   assert.deepEqual(toggleType([0], 0), availableGroups)
   for (const params of [
-    'type=rajdhani',
-    'type=vande-bharat%2Cshatabdi&moving=1',
-    'service=MEMU&speed=55',
+    'type=intercity',
+    'type=commuter%2Clocal&moving=1',
+    'service=ML&speed=55',
     '',
   ]) {
     const state = parseFilters(new URLSearchParams(params))
@@ -35,8 +35,8 @@ test('the first tap isolates one type, multi-select adds more, clearing the last
 const ordinate = (y) => (Math.asinh(Math.tan((y * Math.PI) / 180)) * 180) / Math.PI
 test('nationwide filters preserve every run, including at major stations and at phone zoom', () => {
   load()
-  for (const hour of ['05:30', '08:30', '12:00', '17:30', '19:45', '21:18', '23:58']) {
-    const all = active(Date.parse('2026-12-15T' + hour + ':00+05:30'), {})
+  for (const hour of ['01:30', '08:30', '12:00', '17:30', '23:58']) {
+    const all = active(Date.parse('2026-12-16T' + hour + ':00+06:00'), {})
     for (const [width, height] of [
       [320, 568],
       [390, 844],
@@ -45,7 +45,7 @@ test('nationwide filters preserve every run, including at major stations and at 
       const mobile = width < 721
       const { zoom, center } = mobile
         ? phoneOverview(width, height - 70 - Math.round(Math.min(298, height * 0.34)))
-        : { zoom: 4.01, center: [82.6, 22.9] }
+        : { zoom: 6.4, center: [90.3, 23.7] }
       const scale = (512 * 2 ** zoom) / 360
       const options = { width, height, zoom, mobile }
       for (let group = 0; group < groups.length; group++) {

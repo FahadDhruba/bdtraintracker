@@ -7,7 +7,6 @@ import { mergeLink, mergeRails, linkKey } from '../src/core/link.ts'
 import { pair } from '../src/core/geometry.ts'
 import { gunzipSync } from 'node:zlib'
 import { expand } from '../src/core/transfer.ts'
-import { adventures } from '../src/core/rides.ts'
 
 const meta = JSON.parse(file('snapshot.json'))
 const unpack = (data) => JSON.parse(gunzipSync(data))
@@ -25,11 +24,11 @@ test('the compact download round-trips all schedules and rail points without los
   assert.deepEqual(expand(packed), full)
   assert.deepEqual(read(meta.tracks, 'r'), file('alignments.bin'))
 })
-test('first paint includes full routes for its sample and every featured journey', () => {
+test('first paint includes the full route of every train', () => {
   const data = unpack(file('map/start.bin'))
   assert.equal(data.asof, meta.asof)
   assert.equal(data.trains.length, meta.coverage)
-  for (const v of adventures) assert(data.trains.some((t) => t[0] === v.num))
+  assert.equal(meta.coverage, meta.services)
   for (const t of data.trains) for (const [code] of t[4]) assert(data.stations[code])
 })
 
@@ -66,20 +65,27 @@ test('every shared train uses identical times, coordinates, track order and flag
   }
   assert.equal(byID.size, 0)
   const first = bundle('map/start')
-  for (const num of ['66586', '90007A', ...adventures.map((v) => v.num)]) {
+  for (const num of ['701', '759', '816']) {
     const { network } = unpack(links.packed(linkKey(num)))
     const merged = mergeLink(first, network)
     assert.equal(merged.trains.filter((t) => t[0] === num).length, 1)
     for (const t of merged.trains) for (const [code] of t[4]) assert(merged.stations[code])
   }
-  for (const id of ['../', '1234', '12.34', '12345?', '123456', 'a1234', '88123/'])
+  for (const [num, key] of [
+    ['1', '000'],
+    ['39A', '003'],
+    ['701', '070'],
+    ['3009', '300'],
+  ])
+    assert.equal(linkKey(num), key)
+  for (const id of ['../', '12345', '12.4', '701?', '', 'a701', '701/'])
     assert.equal(linkKey(id), undefined)
 })
 
 test('switching selected services while loading keeps both rail extracts intact', () => {
   const links = linkIndex(fileURLToPath(dir))
-  const a = links.subset('2244').rails
-  const b = links.subset('2247').rails
+  const a = links.subset('070').rails
+  const b = links.subset('079').rails
   const combined = mergeRails(mergeRails(undefined, a), b)
   const unpackPath = (rails, key) =>
     rails.routes[key].map((i) => [

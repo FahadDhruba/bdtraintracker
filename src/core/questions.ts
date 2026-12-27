@@ -20,117 +20,56 @@ export type Question = {
   limit?: number
 }
 const familyRules: [RegExp, string, string][] = [
-  [/\bvande bharat sleeper(?:s| express)?\b/, 'Vande Bharat Sleeper', 'VNDS'],
-  [/\bvande bharat(?:s| express)?\b/, 'Vande Bharat', 'VNDB VNDS'],
-  [/\bnamo bharat(?: rapid rail)?\b/, 'Namo Bharat', 'VNDM'],
-  [/\brajdhani(?:s| express)?\b/, 'Rajdhani', 'RAJ'],
-  [/\bjan shatabdi(?:s| express)?\b/, 'Jan Shatabdi', 'JSH'],
-  [/\bshatabdi(?:s| express)?\b/, 'Shatabdi', 'SHT JSH'],
-  [/\b(?:suburban|locals?)\b/, 'Suburban', 'SUB EMU'],
-  [/\bmemus?\b/, 'MEMU', 'MEMU'],
-  [/\bdemus?\b/, 'DEMU', 'DMU'],
-  [/\bemus?\b/, 'EMU', 'EMU SUB'],
-  [/\btejas(?: express)?\b/, 'Tejas', 'TEJ'],
-  [/\bduronto(?: express)?\b/, 'Duronto', 'DRNT'],
-  [/\bamrit bharat(?: express)?\b/, 'Amrit Bharat', 'AMTB'],
-  [/\bgarib rath(?: express)?\b/, 'Garib Rath', 'GBR'],
-  [/\bspecials?\b/, 'Special', 'TRST TOD'],
-  [/\bparcel\b/, 'Parcel', 'PEXP'],
-  [/\bsuperfast(?: express)?\b/, 'Superfast', 'SUF'],
-  [/\bexpress\b/, 'Express', 'MEX SUF'],
-  [/\bpassenger\b/, 'Passenger', 'PAS MEMU DMU'],
+  [/\bintercity(?: express)?\b/, 'Intercity', 'IC'],
+  [/\bmails?(?: (?:and )?express)?\b/, 'Mail & Express', 'ML'],
+  [/\bcommuters?\b/, 'Commuter', 'CM'],
+  [/\blocals?\b/, 'Local', 'LC'],
 ]
 const cities: Record<string, [string, string, number]> = {
-  mumbai: ['Mumbai', 'CSMT', 35],
-  bengaluru: ['Bengaluru', 'SBC', 25],
-  chennai: ['Chennai', 'MAS', 25],
-  kolkata: ['Kolkata', 'HWH', 25],
-  hyderabad: ['Hyderabad', 'SC', 25],
-  pune: ['Pune', 'PUNE', 18],
-  'new delhi': ['New Delhi', 'NDLS', 20],
-  mysuru: ['Mysuru', 'MYS', 15],
-  agra: ['Agra', 'AGC', 15],
-  lucknow: ['Lucknow', 'LKO', 18],
-  jaipur: ['Jaipur', 'JP', 18],
-  ahmedabad: ['Ahmedabad', 'ADI', 20],
-  bhopal: ['Bhopal', 'BPL', 18],
-  nagpur: ['Nagpur', 'NGP', 18],
-  guwahati: ['Guwahati', 'GHY', 18],
-  kochi: ['Kochi', 'ERS', 18],
-  surat: ['Surat', 'ST', 15],
-  patna: ['Patna', 'PNBE', 18],
-  varanasi: ['Varanasi', 'BSB', 16],
-  kanpur: ['Kanpur', 'CNB', 18],
-  indore: ['Indore', 'INDB', 18],
-  bhubaneswar: ['Bhubaneswar', 'BBS', 15],
-  chandigarh: ['Chandigarh', 'CDG', 16],
-  vijayawada: ['Vijayawada', 'BZA', 16],
-  coimbatore: ['Coimbatore', 'CBE', 16],
+  dhaka: ['Dhaka', 'DHA', 20],
+  chattogram: ['Chattogram', 'CTG', 18],
+  khulna: ['Khulna', 'KHL', 15],
+  rajshahi: ['Rajshahi', 'RAJ', 15],
+  sylhet: ['Sylhet', 'SYL', 15],
+  rangpur: ['Rangpur', 'RNG', 15],
+  mymensingh: ['Mymensingh', 'MYM', 15],
+  cumilla: ['Cumilla', 'CUM', 12],
+  bogura: ['Bogura', 'BGR', 12],
+  jashore: ['Jashore', 'JSR', 12],
+  dinajpur: ['Dinajpur', 'DNJ', 12],
+  gazipur: ['Gazipur', 'JDP', 12],
+  "cox's bazar": ["Cox's Bazar", 'CXB', 12],
 }
 const aliases: Record<string, string> = {
-  bangalore: 'bengaluru',
-  bombay: 'mumbai',
-  madras: 'chennai',
-  calcutta: 'kolkata',
-  mysore: 'mysuru',
-  poona: 'pune',
-  cochin: 'kochi',
-  trivandrum: 'thiruvananthapuram central',
-  orissa: 'odisha',
-  uttaranchal: 'uttarakhand',
-  'jammu kashmir': 'jammu and kashmir',
-  'j k': 'jammu and kashmir',
-  karnatak: 'karnataka',
-  tamilnadu: 'tamil nadu',
-  westbengal: 'west bengal',
-  'new delhi railway': 'ndls',
-  yeshwanthpur: 'yesvantpur',
-  karmelaram: 'carmelaram',
-  'kr puram': 'krishnarajapuram',
-  margao: 'madgaon',
+  dacca: 'dhaka',
+  chittagong: 'chattogram',
+  ctg: 'chattogram',
+  comilla: 'cumilla',
+  bogra: 'bogura',
+  jessore: 'jashore',
+  barisal: 'barishal',
+  'cox s bazar': "cox's bazar",
+  'coxs bazar': "cox's bazar",
+  coxsbazar: "cox's bazar",
+  kamalapur: 'dhaka',
+  airport: 'dhaka airport',
+  'biman bandar': 'dhaka airport',
 }
+// Divisions of Bangladesh, as named in the station data and regions.bin.
 export const regionNames = [
-  'Andaman and Nicobar',
-  'Andhra Pradesh',
-  'Arunachal Pradesh',
-  'Assam',
-  'Bihar',
-  'Chandigarh',
-  'Chhattisgarh',
-  'Dadra and Nagar Haveli and Daman and Diu',
-  'Delhi',
-  'Goa',
-  'Gujarat',
-  'Haryana',
-  'Himachal Pradesh',
-  'Jammu and Kashmir',
-  'Jharkhand',
-  'Karnataka',
-  'Kerala',
-  'Ladakh',
-  'Lakshadweep',
-  'Madhya Pradesh',
-  'Maharashtra',
-  'Manipur',
-  'Meghalaya',
-  'Mizoram',
-  'Nagaland',
-  'Odisha',
-  'Puducherry',
-  'Punjab',
-  'Rajasthan',
-  'Sikkim',
-  'Tamil Nadu',
-  'Telangana',
-  'Tripura',
-  'Uttar Pradesh',
-  'Uttarakhand',
-  'West Bengal',
+  'Barishal',
+  'Chattogram',
+  'Dhaka',
+  'Khulna',
+  'Mymensingh',
+  'Rajshahi',
+  'Rangpur',
+  'Sylhet',
 ]
 const states = new Map(regionNames.map((s) => [normalize(s), s]))
 let source: Promise<Regions> | undefined
 export function regions() {
-  source ??= readBundle<Regions>('regions', '1').catch((e) => {
+  source ??= readBundle<Regions>('regions', 'bd1').catch((e) => {
     source = undefined
     throw e
   })
@@ -142,24 +81,27 @@ function areaFor(text: string): Area | undefined {
   if (
     !text ||
     [
-      'india',
+      'bangladesh',
       'the country',
       'the whole country',
-      'all india',
+      'all bangladesh',
       'the map',
-      'across india',
+      'across bangladesh',
       'nationwide',
     ].includes(text)
   )
-    return { label: 'Across India' }
+    return { label: 'Across Bangladesh' }
   const station = /\b(?:station|junction|jn|terminus|terminal)$/.test(text)
+  const region = / division$/.test(text)
   const value = text
-    .replace(/(?: railway)? station$| state$/, '')
+    .replace(/(?: railway)? station$| division$/, '')
     .replace(/\s+(?:junction|jn|terminus|terminal)$/, '')
   const key = Object.hasOwn(aliases, value) ? aliases[value] : value
   if (!station) {
+    // A city and its division share a name. Use the city unless asked.
     const state = states.get(key)
-    if (state) return { label: state, state }
+    if (state && (region || !Object.hasOwn(cities, key)))
+      return { label: state + ' Division', state }
     const city = Object.hasOwn(cities, key) ? cities[key] : undefined
     if (city && stations[city[1]])
       return { label: city[0], center: point(city[1]), radius: city[2] }
@@ -177,7 +119,7 @@ function areaFor(text: string): Area | undefined {
 // schedule check. Do not strip a location, requested date or second number.
 export function numberQuery(term: string) {
   const match = term.match(
-    /^(?:(?:where(?:'s| is)|track|find|locate|show(?: me)?|running status of)\s+)?(?:train\s*(?:no\.?|number|#)?\s*)?(\d{5}[a-z]?)(?:\s+(?:right now|now|running status|status))?\s*\??$/i,
+    /^(?:(?:where(?:'s| is)|track|find|locate|show(?: me)?|running status of)\s+)?(?:train\s*(?:no\.?|number|#)?\s*)?(\d{1,4}[a-z]?)(?:\s+(?:right now|now|running status|status))?\s*\??$/i,
   )
   return match?.[1].toUpperCase() ?? term
 }

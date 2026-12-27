@@ -3,7 +3,6 @@
 import gzip
 import json
 import math
-import re
 import sys
 from pathlib import Path
 from collections import defaultdict
@@ -14,16 +13,6 @@ from tracks import length
 # These are modelling assumptions, not certified limits for a rake or line.
 CORE = Path(__file__).resolve().parents[1] / 'src/core'
 PROFILES = json.loads((CORE / 'profiles.json').read_text())
-UNITS = json.loads((CORE / 'units.json').read_text())
-
-
-def motion_class(category, label):
-    if category in ('MEX', 'TOD', 'PAS', 'SUF', 'TRST'):
-        tokens = set(re.split('[^A-Z0-9]+', label.upper()))
-        for code, words in UNITS.items():
-            if tokens.intersection(words):
-                return code
-    return category
 
 
 def minimum_minutes(km, category, cap=None):
@@ -162,7 +151,7 @@ def build(folder, out):
             calls += 1
             legs.append(distances.get(key) or length(stations[a], stations[b]))
         durations = [times.get(n, {}).get(a[0] + '-' + b[0]) for a, b in zip(stops, stops[1:])]
-        shifts = forecast(stops, stats, legs, motion_class(category, label), durations)
+        shifts = forecast(stops, stats, legs, category, durations)
         if max(shifts) > 1500:
             examples.append((max(shifts) / 10, n))
         row = [n, label, category, mask, stops, shifts]

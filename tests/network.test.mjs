@@ -16,18 +16,20 @@ import {
   recentEvent,
   passingMinute,
 } from '../src/core/motion.ts'
+import { features } from '../src/core/features.ts'
 import { today, start, dayString, MIN } from '../src/core/time.ts'
 
 load()
+features.reports = true
 const day = today(Date.parse('2026-12-15'))
-const t = numbered.get('20608')
+const t = numbered.get('791')
 const trip = route(t)
 const at = (m) => start(day) + m * MIN
 const iso = (ts) => new Date(ts).toISOString()
-const now = at(1000)
+const now = at(965)
 const id = runId(t, day)
 const [lng, lat] = along(trip.legs[1], 50)
-const row = [t.num, 1, 0, lat, lng, 22, 75, 1, 1, 'SBC', 138, 'KPD', 367, 270]
+const row = [t.num, 1, 0, lat, lng, 22, 75, 1, 1, 'DAP', trip.starts[1], 'RAJ', trip.starts[2], 0]
 const batch = (data = [row], observedAtMs = [now], stamp = now) => ({
   success: true,
   data,
@@ -44,7 +46,7 @@ test('a recent route match is usable without inventing a station event, speed or
   assert(km(r.position, [lng, lat]) < 0.01)
   assert(Math.abs(distanceCovered(r) - (trip.starts[1] + 50)) < 0.01)
   assert(r.speed < 161)
-  assert(Math.abs(passingMinute(t, 1, 50, good.times, good.anchor) - 1000) < 0.01)
+  assert(Math.abs(passingMinute(t, 1, 50, good.times, good.anchor) - 965) < 0.01)
   assert(distanceCovered(run(t, day, now + MIN, good)) > distanceCovered(r))
   for (let i = 1; i < good.times.length; i++) assert(good.times[i] >= good.times[i - 1])
 })
@@ -62,8 +64,8 @@ test('row-specific clocks, service dates, map identity and geometry are all mand
     assert.throws(() => readNetwork(packet, now))
   assert.throws(() => readNetwork(batch([row], [now - MIN], now - MIN), now, network))
   for (const values of [
-    { 0: 20608 },
-    { 0: '99999' },
+    { 0: 791 },
+    { 0: '9999' },
     { 2: 1 },
     { 2: 9 },
     { 2: 0.2 },
@@ -74,7 +76,7 @@ test('row-specific clocks, service dates, map identity and geometry are all mand
     { 6: null },
     { 7: '1' },
     { 8: 0 },
-    { 9: 'MYS' },
+    { 9: 'DHA' },
     { 10: 995 },
     { 10: -4 },
     { 11: undefined },
@@ -92,8 +94,8 @@ test('row-specific clocks, service dates, map identity and geometry are all mand
   assert.deepEqual(readNetwork(batch([row, row], [now, now]), now).fixes, {})
   assert.equal(readNetwork(batch([row, row], [now - MIN, now]), now).fixes[id].stamp, now)
 })
-test('an overnight position is keyed to the booked date even across the IST date boundary', () => {
-  const train = numbered.get('12627')
+test('an overnight position is keyed to the booked date even across the Dhaka date boundary', () => {
+  const train = numbered.get('793')
   const track = route(train)
   const i = train.stops.findIndex(([, a]) => a >= 1480)
   const [x, y] = along(track.legs[i], track.legs[i].total / 2)
@@ -125,8 +127,8 @@ test('an overnight position is keyed to the booked date even across the IST date
 })
 test('a map halt is not a departure, and false late trains can reappear on fresh evidence', () => {
   const [x, y] = along(trip.legs[1], 0)
-  const stamp = at(1190)
-  const halted = Object.assign([...row], { 3: y, 4: x, 6: 304, 7: 0 })
+  const stamp = at(1316)
+  const halted = Object.assign([...row], { 3: y, 4: x, 6: 480, 7: 0 })
   const snap = readNetwork(batch([halted], [stamp], stamp), stamp)
   const fix = snap.fixes[id]
   assert(fix && !fix.eventStamp && fix.unresolvedStop === 1)
@@ -157,8 +159,8 @@ test('a dated station-board departure can correct the map without re-querying th
     checked: now,
     arr: at(t.stops[1][1]),
     dep: at(t.stops[1][2]),
-    eta: at(991),
-    etd: at(996),
+    eta: now - 9 * MIN,
+    etd: now - 4 * MIN,
     arrived: true,
     departed: true,
     platform: '7',
@@ -166,11 +168,11 @@ test('a dated station-board departure can correct the map without re-querying th
   }
   const base = {}
   const apply = (overrides, prior = base) =>
-    stationFixes(prior, 'SBC', [{ ...b, ...overrides }], now)
+    stationFixes(prior, 'DAP', [{ ...b, ...overrides }], now)
   const fix = apply({})[id]
   assert(fix.board && fix.calls[1].departed && fix.calls[1].arrived)
-  assert.equal(fix.station, 'SBC')
-  assert.equal(fix.times[3], 996)
+  assert.equal(fix.station, 'DAP')
+  assert.equal(fix.times[3], 961)
   assert.equal(fix.calls[1].platform, '7')
   assert(!base[id])
   assert.equal(run(t, day, now, fix).index, 1)
@@ -180,7 +182,7 @@ test('a dated station-board departure can correct the map without re-querying th
     { dep: at(200) },
     { arrived: false, departed: false },
     { checked: now - 31 * MIN },
-    { etd: at(1001) },
+    { etd: now + MIN },
     { etd: undefined },
   ])
     assert.equal(apply(values), base)
@@ -240,7 +242,7 @@ test('a fresh map batch cannot roll an individual train back or make an old samp
   }
   const later = now + 31 * MIN
   assert.equal(readNetwork(batch([], [], later), later, network).fixes[id], undefined)
-  const reversed = Object.assign([...row], { 12: 80 })
+  const reversed = Object.assign([...row], { 12: 10 })
   assert.equal(readNetwork(batch([reversed]), now).fixes[id], undefined)
 })
 
@@ -249,12 +251,12 @@ test('a map point at the origin with no departure is held, then released on move
   const origin = Object.assign([...row], {
     3: y,
     4: x,
-    6: 215,
+    6: 965 - t.stops[0][2],
     7: 0,
-    9: 'MYS',
+    9: 'DHA',
     10: 0,
-    11: 'SBC',
-    12: 138,
+    11: 'DAP',
+    12: trip.starts[1],
   })
   const snapshot = readNetwork(batch([origin]), now)
   assert(snapshot.fixes[id]?.held)
@@ -268,15 +270,15 @@ test('a map point at the origin with no departure is held, then released on move
   assert.equal(run(t, day, later, fix).phase, 'running')
 })
 
-test('a recently checked halt at Bengaluru cannot be turned into an earlier departure', () => {
+test('a recently checked halt at Dhaka Airport cannot be turned into an earlier departure', () => {
   const [x, y] = along(trip.legs[1], 0)
   const station = Object.assign([...row], { 3: y, 4: x, 6: 8, 7: 0 })
-  const seen = at(893),
-    fetched = at(904)
+  const seen = at(840),
+    fetched = at(851)
   const fix = readNetwork(batch([station], [seen], fetched), fetched).fixes[id]
   assert.equal(fix.stamp, seen)
   assert.equal(run(t, day, fetched, fix).phase, 'stopped')
-  assert(fix.times[3] > 904)
+  assert(fix.times[3] > 851)
   assert.equal(fix.eventStamp, undefined)
 })
 
@@ -286,21 +288,21 @@ test('a newer board event cannot be overwritten by another row from the same boa
     day,
     dep: at(t.stops[1][2]),
     checked: now,
-    etd: at(996),
+    etd: now - 4 * MIN,
     departed: true,
   }
-  const older = { ...departure, etd: at(985) }
+  const older = { ...departure, etd: now - 15 * MIN }
   for (const rows of [
     [departure, older],
     [older, departure],
   ])
-    assert.equal(stationFixes({}, 'SBC', rows, now)[id].eventStamp, at(996))
+    assert.equal(stationFixes({}, 'DAP', rows, now)[id].eventStamp, now - 4 * MIN)
 })
 
 test('a point on the right railway is rejected if reaching it would be physically impossible', () => {
-  const [x, y] = along(trip.legs[0], 95)
-  const time = at(t.stops[0][2] + 3)
-  const tooFar = Object.assign([...row], { 3: y, 4: x, 6: 0, 9: 'MYS', 10: 0, 11: 'SBC', 12: 138 })
+  const [x, y] = along(trip.legs[1], 95)
+  const time = at(t.stops[1][2] + 3)
+  const tooFar = Object.assign([...row], { 3: y, 4: x, 6: 0 })
   assert(!readNetwork(batch([tooFar], [time], time), time).fixes[id])
   const [bx, by] = along(trip.legs[1], 30)
   const back = Object.assign([...row], { 3: by, 4: bx })
@@ -327,52 +329,28 @@ test('only an aligned earlier departure can inform a long section beyond the fre
   assert.equal(fix.times[3], departure)
   assert.equal(run(t, day, stamp + 90 * MIN, fix).index, 1)
   assert(!report(91))
-  for (const values of [{ 7: 0 }, { 8: 0 }, { 6: 130 }, { 11: 'MAS' }, { 3: lat, 4: lng }])
+  for (const values of [{ 7: 0 }, { 8: 0 }, { 6: 130 }, { 11: 'CTG' }, { 3: lat, 4: lng }])
     assert(!report(45, values))
 })
 
-test('a delayed long section needs a matching stop pair, rail distances and fitted clock', () => {
-  for (const [number, time] of [
-    ['12261', '19:33'],
-    ['12201', '23:59'],
-  ]) {
-    const train = numbered.get(number)
-    const when = Date.parse('2026-12-18T' + time + ':00+05:30')
-    const day = today(when) - (number === '12261' ? 1 : 0)
-    const expected = run(train, day, when)
-    const {
-      index: i,
-      position: [lon, lat],
-    } = expected
-    const { starts } = route(train)
-    const delay = Math.round(train.times[2 * i + 1] - train.stops[i][2])
-    const message = [
-      number,
-      1,
-      today(when) - day,
-      lat,
-      lon,
-      0,
-      delay,
-      1,
-      1,
-      train.stops[i][0],
-      starts[i],
-      train.stops[i + 1][0],
-      starts[i + 1],
-      0,
-    ]
-    const read = (extra = {}) =>
-      readNetwork(batch([Object.assign([...message], extra)], [when], when), when).fixes[
-        expected.id
-      ]
-    const f = read()
-    assert(f?.network && f.eventIndex === i)
-    assert(km(expected.position, run(train, day, when, f).position) < 0.01)
-    if (expected.mins - delay > train.stops[i + 1][2] + 60) {
-      assert(!read({ 11: 'NDLS' }))
-      assert(!read({ 12: starts[i + 1] + 500 }))
-      assert(!read({ 6: delay - 45 }))
-    }
-  }
+test('a slow long section needs a matching stop pair, rail distances and fitted clock', () => {
+  // Recorded journeys can take much longer than booked. Copy that here, since
+  // this timetable has booked times only.
+  const slow = numbered.get('813')
+  slow.times = slow.times.map((v, i) => (i < 4 ? v : v + 120))
+  const { starts } = route(slow)
+  const first = today(Date.parse('2026-12-16'))
+  const when = start(first) + (slow.times[4] - 5) * MIN
+  const expected = run(slow, first, when)
+  const [lon, lat] = expected.position
+  assert.equal(expected.index, 1)
+  const message = [slow.num, 1, 0, lat, lon, 0, 0, 1, 1, 'CTG', starts[1], 'DAP', starts[2], 0]
+  const read = (extra = {}) =>
+    readNetwork(batch([Object.assign([...message], extra)], [when], when), when).fixes[expected.id]
+  const f = read()
+  assert(f?.network && f.eventIndex === 1)
+  assert(km(expected.position, run(slow, first, when, f).position) < 0.01)
+  assert(!read({ 11: 'KHL' }))
+  assert(!read({ 12: starts[2] + 500 }))
+  assert(!read({ 6: -45 }))
 })

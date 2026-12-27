@@ -10,13 +10,13 @@ import {
   Pause,
   RotateCcw,
   Sun,
-  TrainFront,
 } from 'lucide-react'
-import { classes, groups, numberFormat } from '../core/catalog'
+import { classes, groups, numberFormat, trains } from '../core/catalog'
 import { clock, dayLabel, today, MIN, start, DAY } from '../core/time'
 import { useApp } from './controller'
 import { NetworkUpdates } from './NetworkUpdates'
 import { Heading } from './common'
+import { features } from '../core/features'
 
 function Switch({
   checked,
@@ -57,16 +57,18 @@ export function MapLayers() {
         ))}
       </div>
       <Heading title="Map layers" />
-      <Switch
-        checked={!!a.delays.pins}
-        onChange={() => {
-          a.show(undefined)
-          if (a.delays.pins) a.home()
-          else a.showDelays()
-        }}
-      >
-        Station delays
-      </Switch>
+      {features.delayHistory && (
+        <Switch
+          checked={!!a.delays.pins}
+          onChange={() => {
+            a.show(undefined)
+            if (a.delays.pins) a.home()
+            else a.showDelays()
+          }}
+        >
+          Station delays
+        </Switch>
+      )}
       {(
         [
           ['rail', 'Rail network'],
@@ -75,15 +77,17 @@ export function MapLayers() {
           ['relief', 'Terrain shading'],
           ['buildings', '3D buildings'],
         ] as const
-      ).map(([key, label]) => (
-        <Switch
-          key={key}
-          checked={a.settings[key]}
-          onChange={() => a.updateMap({ [key]: !a.settings[key] })}
-        >
-          {label}
-        </Switch>
-      ))}
+      )
+        .filter(([key]) => key !== 'buildings' || features.rides)
+        .map(([key, label]) => (
+          <Switch
+            key={key}
+            checked={a.settings[key]}
+            onChange={() => a.updateMap({ [key]: !a.settings[key] })}
+          >
+            {label}
+          </Switch>
+        ))}
       <Heading title="Map key" />
       <div className="map-key">
         <div>
@@ -100,7 +104,7 @@ export function MapLayers() {
         </div>
         <div>
           <i className="key-state" />
-          State border
+          Division border
         </div>
         <div>
           <i className="key-border" />
@@ -128,8 +132,8 @@ export function MapLayers() {
         </div>
       </div>
       <p className="note">
-        Major stations appear first. Larger symbols mark stations with more scheduled services or a
-        higher railway grade. Zoom in for smaller stops.
+        Major stations appear first. Larger symbols mark stations with more scheduled services. Zoom
+        in for smaller stops.
       </p>
       <button className="wide-link" onClick={() => a.show('about')}>
         <Info size={16} />
@@ -143,54 +147,61 @@ export function Filters() {
   const a = useApp()
   const counts = groups.map((_, i) => a.all.filter((r) => r.train.group === i).length)
   const all = a.allowed.length === groups.length
+  const kinds = a.present.length > 1
   const chosen = (i: number) => !all && a.allowed.includes(i)
   return (
     <>
-      <div className="split filter-heading">
-        <span>
-          {all
-            ? 'All train types'
-            : a.allowed.length === 1
-              ? '1 type selected'
-              : a.allowed.length + ' types selected'}
-        </span>
-        <button className="text-btn" onClick={a.clearFilters}>
-          Reset all
-        </button>
-      </div>
-      <div className="filter-groups">
-        {groups.map((g, i) => (
-          <button
-            key={i}
-            aria-pressed={chosen(i)}
-            onClick={() => a.toggleGroup(i)}
-            style={{ '--service': g.color } as CSSProperties}
-          >
-            <i>{chosen(i) ? <Check size={12} /> : null}</i>
-            <span>{g.name}</span>
-            <small>{counts[i]}</small>
-          </button>
-        ))}
-      </div>
-      <div className="line-select">
-        <label htmlFor="service-kind">Service</label>
-        <select
-          id="service-kind"
-          value={a.cat}
-          onChange={(e) => {
-            const v = e.target.value
-            a.clearFilters()
-            a.setCat(v)
-          }}
-        >
-          <option value="">All types</option>
-          {Object.entries(classes).map(([code, label]) => (
-            <option value={code} key={code}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {kinds && (
+        <>
+          <div className="split filter-heading">
+            <span>
+              {all
+                ? 'All train types'
+                : a.allowed.length === 1
+                  ? '1 type selected'
+                  : a.allowed.length + ' types selected'}
+            </span>
+            <button className="text-btn" onClick={a.clearFilters}>
+              Reset all
+            </button>
+          </div>
+          <div className="filter-groups">
+            {a.present.map((i) => (
+              <button
+                key={i}
+                aria-pressed={chosen(i)}
+                onClick={() => a.toggleGroup(i)}
+                style={{ '--service': groups[i].color } as CSSProperties}
+              >
+                <i>{chosen(i) ? <Check size={12} /> : null}</i>
+                <span>{groups[i].name}</span>
+                <small>{counts[i]}</small>
+              </button>
+            ))}
+          </div>
+          <div className="line-select">
+            <label htmlFor="service-kind">Service</label>
+            <select
+              id="service-kind"
+              value={a.cat}
+              onChange={(e) => {
+                const v = e.target.value
+                a.clearFilters()
+                a.setCat(v)
+              }}
+            >
+              <option value="">All types</option>
+              {Object.entries(classes)
+                .filter(([code]) => trains.some((t) => t.cat === code))
+                .map(([code, label]) => (
+                  <option value={code} key={code}>
+                    {label}
+                  </option>
+                ))}
+            </select>
+          </div>
+        </>
+      )}
       <Switch checked={a.onlyMoving} onChange={() => a.setOnlyMoving(!a.onlyMoving)}>
         Moving trains only
       </Switch>
@@ -202,15 +213,15 @@ export function Filters() {
           aria-label="Minimum speed"
           type="range"
           min="0"
-          max="160"
+          max="120"
           step="5"
           value={a.speed}
           onChange={(e) => a.setSpeed(+e.target.value)}
         />
       </label>
       <p className="note">
-        Pick one or more train types to filter the map. Tap a numbered circle to see the trains in
-        that area.
+        {kinds && 'Pick one or more train types to filter the map. '}Tap a numbered circle to see
+        the trains in that area.
       </p>
       <button className="primary wide" onClick={() => a.show(undefined)}>
         Show {numberFormat(a.runs.length)} trains
@@ -220,22 +231,22 @@ export function Filters() {
 }
 export function Counts() {
   const a = useApp()
-  const list = groups
-    .map((g, i) => ({ ...g, i, n: a.all.filter((r) => r.train.group === i).length }))
+  const list = a.present
+    .map((i) => ({ ...groups[i], i, n: a.all.filter((r) => r.train.group === i).length }))
     .sort((x, y) => y.n - x.n)
   return (
     <>
       <p className="big-number">{numberFormat(a.all.length)}</p>
       <p className="lead">
-        Estimated runs at {clock(a.now)} IST on {dayLabel(a.day)}, including halts. Two departures
-        of the same train can overlap. Unreported cancellations can still appear.
+        Estimated runs at {clock(a.now)} BST on {dayLabel(a.day)}, including halts. They follow the
+        timetable, so delayed and cancelled trains can appear in the wrong place.
       </p>
       {(a.scope || a.filtered) && (
         <p className="note">
           {numberFormat(a.runs.length)} match your current {a.scope ? 'search' : 'filters'}.
         </p>
       )}
-      <NetworkUpdates />
+      {features.reports && <NetworkUpdates />}
       <div className="counts-bars">
         {list.map((x) => (
           <button
@@ -256,13 +267,9 @@ export function Counts() {
         ))}
       </div>
       <p className="note">
-        The map combines recent reports, timetables and past journeys. As you zoom out, the map
-        hides overlapping markers.
+        This timetable covers intercity trains. Mail, commuter and local trains aren’t included yet.
+        As you zoom out, the map hides overlapping markers.
       </p>
-      <button className="wide-link" onClick={() => a.navigate({ kind: 'rank', sort: 'parcel' })}>
-        <TrainFront size={16} />
-        Explore parcel services <ChevronRight size={16} />
-      </button>
       <button className="wide-link" onClick={() => a.show('about')}>
         <Info size={16} />
         Data and coverage <ChevronRight size={16} />
@@ -292,7 +299,7 @@ export function TimeControls() {
           </button>
           <div>
             <strong>
-              {clock(a.now)} <small>IST</small>
+              {clock(a.now)} <small>BST</small>
             </strong>
             <span>{dayLabel(day, true)}</span>
           </div>

@@ -20,9 +20,9 @@ export function Suggestions({ choose }: { choose: (query: string) => void }) {
     <div className="question-examples">
       <Heading title="Ask the map" />
       {[
-        'Fastest train in Goa right now',
-        'Vande Bharat trains in Maharashtra',
-        'How many trains are near Bengaluru?',
+        'Fastest train right now',
+        'Trains in Rajshahi Division',
+        'How many trains are near Dhaka?',
       ].map((q) => (
         <button key={q} onClick={() => choose(q)}>
           <Compass size={15} />
@@ -153,7 +153,7 @@ export function QuestionResults({
       <div className="answer-detail">
         <div className="split">
           <strong>{title}</strong>
-          <time>{clock(a.now)} IST</time>
+          <time>{clock(a.now)} BST</time>
         </div>
         <p>{[q.family, areaName, q.mode !== 'count' ? count : ''].filter(Boolean).join(' · ')}</p>
         {q.mode === 'fastest' && <p>Ranked by current speed where available.</p>}

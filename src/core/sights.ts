@@ -6,13 +6,6 @@ import { adventures } from './rides.ts'
 import { viewingLead } from './places.ts'
 import { start, MIN, duration } from './time.ts'
 
-const titles = {
-  chenab: 'Chenab Bridge',
-  pamban: 'Pamban Bridge',
-  mandovi: 'Mandovi backwaters',
-  vasai: 'Vasai Creek',
-  kaveri: 'Kaveri',
-}
 export type Sight = {
   at: number
   end: number
@@ -29,34 +22,16 @@ function crossing(point: Point) {
     (v) =>
       Math.abs(v.point[1] - point[1]) < 0.022 &&
       Math.abs(v.point[0] - point[0]) < 0.022 &&
-      km(point, [...v.point]) < Math.max(0.54, Math.abs(v.from) / 1000, Math.abs(v.to) / 1000),
+      km(point, v.point) < Math.max(0.54, Math.abs(v.from) / 1000, Math.abs(v.to) / 1000),
   )
 }
 const briefNames: Record<string, string> = {
-  SSPN: 'Puttaparthi',
-  SVDK: 'Katra',
-  SMVB: 'SMVT Bengaluru',
-  VGLJ: 'Jhansi',
-  DDU: 'DDU Junction',
-  MAS: 'Chennai Central',
-  TVC: 'Thiruvananthapuram',
-  CPSN: 'Sambhajinagar',
-  SC: 'Secunderabad',
-  MCTM: 'Udhampur',
-  MBDP: 'Pratapgarh',
-  HYB: 'Hyderabad',
-  VSG: 'Vasco da Gama',
-  LTT: 'Mumbai LTT',
-  CSMT: 'Mumbai CSMT',
-  DBRG: 'Dibrugarh',
-  BNC: 'Bengaluru Cantt',
-  NZM: 'Nizamuddin',
-  KJM: 'KR Puram',
-  KOP: 'Kolhapur',
-  CAPE: 'Kanniyakumari',
+  DAP: 'Dhaka Airport',
+  GRM: 'Gouripur',
+  SMM: 'Monsur Ali',
 }
 export function shortName(code: string) {
-  return briefNames[code] || name(code).replace(/ Junction$| Terminal$| Terminus$/i, '')
+  return briefNames[code] || name(code).replace(/ \(.*\)$/, '')
 }
 let index: typeof stationList | undefined
 const square = (x: number, y: number) => x * 10000 + y
@@ -114,7 +89,7 @@ export function moment(r: Run) {
   const flags = line.mask[i]
   if (flags & 1) {
     const span = crossing(r.position)
-    if (span) return 'Crossing ' + titles[span.slug]
+    if (span) return 'Crossing ' + span.title
   }
   if (flags & 2 && line.ds[i + 1] - line.ds[i] > 0.08)
     return 'In a tunnel · towards ' + shortName(r.train.stops[nextStopIndex(r)][0])
@@ -154,7 +129,7 @@ export function sights(t: Train) {
         const bridge = !!(mask & 1)
         const near = bridge
           ? adventures.find((v) => {
-              const p = [...v.point] as Point
+              const p = v.point
               if (km(line.xy[j + 1], p) > end - at + 0.3) return false
               const here = nearestOn(line, p)
               const pos = trip.starts[i] + here.at
@@ -169,13 +144,7 @@ export function sights(t: Train) {
           at,
           end,
           kind: bridge ? 'bridge' : 'tunnel',
-          title: near
-            ? titles[near.slug]
-            : water
-              ? water + ' bridge'
-              : bridge
-                ? 'Rail bridge'
-                : 'Tunnel',
+          title: near ? near.title : water ? water + ' bridge' : bridge ? 'Rail bridge' : 'Tunnel',
           water,
           scene: near?.slug,
         })

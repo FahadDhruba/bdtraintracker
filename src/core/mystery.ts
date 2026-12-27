@@ -3,16 +3,18 @@ import { point, stationTrains, stations, type Train } from './catalog.ts'
 import { enabled } from './motion.ts'
 import { dayString, MIN, start, today } from './time.ts'
 
-export type Puzzle = (typeof photos)[number]
+export type Puzzle = { code: string; alt: string; focus?: string; zoom?: number }
+const puzzles: Puzzle[] = photos
+const none: Puzzle = { code: '', alt: '' }
 export type MysteryProgress = { day: number; hints: number; guess?: string; pick?: string }
 export type MysteryMarks = { pick?: string; solution?: string; options: string[] }
 const first = today(Date.parse('2026-12-17'))
-export const cycle = photos.length
+export const cycle = Math.max(1, puzzles.length)
 export function puzzleOn(day: number) {
-  return photos[(((day - first) % cycle) + cycle) % cycle]
+  return puzzles[(((day - first) % cycle) + cycle) % cycle] ?? none
 }
 export function puzzleLink(day: number) {
-  return 'https://trainradar.co.in/?mystery=' + dayString(day)
+  return location.origin + '/?mystery=' + dayString(day)
 }
 export function hintLabel(count: number) {
   return count === 0 ? 'No hints' : count === 1 ? '1 hint' : '2 hints'
@@ -58,29 +60,16 @@ export function apart(a: string, b: string) {
 export function gameResult(guess: string, code: string) {
   if (guess === code) return 'Spot on!'
   const d = apart(guess, code)
-  return (d < 1 ? 'Under 1' : Math.round(d).toLocaleString('en-IN')) + ' km away'
+  return (d < 1 ? 'Under 1' : Math.round(d).toLocaleString('en-GB')) + ' km away'
 }
 
-const zones: Record<string, string> = {
-  NR: 'Northern',
-  NCR: 'North Central',
-  NFR: 'Northeast Frontier',
-  CR: 'Central',
-  ECOR: 'East Coast',
-  ER: 'Eastern',
-  SR: 'Southern',
-  SWR: 'South Western',
-  SCR: 'South Central',
-  WR: 'Western',
-  WCR: 'West Central',
-}
 export function regionClue(code: string) {
-  const zone = stations[code]?.[3] || (['SA', 'ERN', 'TCR'].includes(code) ? 'SR' : '')
-  return zones[zone] ? zones[zone] + ' Railway' : stations[code]?.[5] || 'Indian Railways'
+  const division = stations[code]?.[5]
+  return division ? division + ' Division' : 'Bangladesh Railway'
 }
 
 // A second hint narrows the map to four stations. Deterministic across devices,
-// with some same-zone alternatives and enough space to distinguish the pins.
+// with some alternatives in the same division and enough space to distinguish the pins.
 export function shortlist(day: number) {
   const { code } = puzzleOn(day)
   let seed = day * 1234567
@@ -88,12 +77,12 @@ export function shortlist(day: number) {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
     return seed / 4294967296
   }
-  const answerZone = regionClue(code)
-  const candidates = photos
-    .map((p) => ({ code: p.code, rank: rand() + (regionClue(p.code) === answerZone ? 0 : 1) }))
+  const answerRegion = regionClue(code)
+  const candidates = puzzles
+    .map((p) => ({ code: p.code, rank: rand() + (regionClue(p.code) === answerRegion ? 0 : 1) }))
     .sort((a, b) => a.rank - b.rank)
   const options = [code]
-  for (const gap of [410, 175, 0])
+  for (const gap of [120, 50, 0])
     for (const { code: c } of candidates) {
       if (options.length === 4) break
       if (stations[c] && options.every((s) => apart(c, s) > gap)) options.push(c)
@@ -110,7 +99,6 @@ export function shortlist(day: number) {
 export function nextCall(code: string, now: number) {
   let best: { train: Train; day: number; at: number; arrival: boolean } | undefined
   for (const t of stationTrains.get(code) || []) {
-    if (t.group === 7) continue
     for (let i = 0; i < t.stops.length; i++) {
       const [station, a, d] = t.stops[i]
       if (station !== code) continue

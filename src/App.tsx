@@ -6,7 +6,6 @@ import { DashboardContext, useApp, useDashboard } from './ui/controller'
 import { Landing, Nav } from './ui/Discover'
 import { HomeSearch, FindPanel, Between } from './ui/Search'
 import { Ranked } from './ui/Rankings'
-import { India } from './ui/ExploreIndia'
 import { TrainTitle, TrainPanel } from './ui/Details'
 import { MapTop, Legend, Footer, Dialog, Credit } from './ui/Controls'
 import { DelayPanel, DelayKey } from './ui/Delays'
@@ -137,8 +136,6 @@ function Panel() {
               <div key={a.historyKey} className="sheet-page">
                 {home ? (
                   <Landing />
-                ) : page.kind === 'india' ? (
-                  <India />
                 ) : page.kind === 'search' ? (
                   <FindPanel />
                 ) : page.kind === 'between' ? (

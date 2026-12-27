@@ -2,8 +2,6 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { compact } from '../src/core/transfer.ts'
-import { pickOfTheDay } from '../src/core/explore.ts'
-import { adventures } from '../src/core/rides.ts'
 const directory = process.argv[2] || 'public/data'
 const src = (name) => readFileSync(directory + '/' + name + '.bin')
 const dir = directory + '/map'
@@ -18,29 +16,9 @@ const digest = createHash('sha256')
   .update('v1')
   .digest('hex')
   .slice(0, 12)
-const take = new Set([...pickOfTheDay, ...adventures.map((v) => v.num)])
-const first = data.trains.filter(
-  ([num, , cat]) =>
-    take.has(num) || ['RAJ', 'SHT', 'TEJ', 'VNDB', 'JSH', 'DRNT', 'PEXP'].includes(cat),
-)
-const needed = new Set([
-  ...first.flatMap((t) => t[4].map((stop) => stop[0])),
-  'NDLS',
-  'AGC',
-  'SCI',
-  'CSMT',
-  'HWH',
-  'MYS',
-  'BHNG',
-  'CRLM',
-  'TBM',
-  'BVI',
-])
-const preview = {
-  ...data,
-  trains: first,
-  stations: Object.fromEntries(Object.entries(data.stations).filter(([k]) => needed.has(k))),
-}
+// The whole timetable is small enough for the first view.
+const preview = data
+const first = data.trains
 const peek = pack(preview)
 writeFileSync(dir + '/start.bin', peek)
 const full = pack(compact(data))

@@ -1,8 +1,9 @@
 import { type ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { fmt } from '../core/time'
+import { site } from '../core/site'
 
-export const enquiryUrl = 'https://enquiry.indianrail.gov.in/mntes/'
+export const enquiryUrl = site.enquiry
 export const delayTone = (n: number) => (n > 4 ? 'late' : n < 0 ? 'early' : 'ok')
 export const readable = (v: number) => fmt(Math.round(v))
 export function SourceLink({ href, children }: { href: string; children: ReactNode }) {

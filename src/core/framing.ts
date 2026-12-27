@@ -1,11 +1,11 @@
 import type { Point } from './catalog.ts'
 
-// Bounds of the published India outline, including the islands.
+// Bounds of the published Bangladesh outline, including Saint Martin's Island.
 // MapLibre uses a 512 px world at zoom zero and Mercator vertical distances.
-const west = 68.1775,
-  east = 97.4129,
-  south = 6.7528,
-  north = 37.0881
+const west = 88.0079,
+  east = 92.6802,
+  south = 20.587,
+  north = 26.6358
 const radians = Math.PI / 180
 const latitude = (value: number) => Math.asinh(Math.tan(value * radians)) / radians
 const top = latitude(north),

@@ -269,7 +269,7 @@ function Guess() {
           )}
         </>
       )}
-      <p className="mystery-footnote">One guess per day. The next photo arrives at midnight IST.</p>
+      <p className="mystery-footnote">One guess per day. The next photo arrives at midnight.</p>
     </>
   )
 }
@@ -294,7 +294,7 @@ function NextTrain({ code }: { code: string }) {
       <span>
         <small>
           Next scheduled {next.arrival ? 'arrival' : 'departure'} · {date}
-          {clock(next.at)} IST
+          {clock(next.at)} BST
         </small>
         <strong>
           {train.num} · {next.arrival ? 'From ' + train.from : 'To ' + train.to}
@@ -332,7 +332,7 @@ function Reveal({ guess }: { guess: string }) {
       <NextTrain code={code} />
       <Story code={code} />
       {day === current ? (
-        <p className="mystery-footnote">A new station arrives at midnight IST.</p>
+        <p className="mystery-footnote">A new station arrives at midnight.</p>
       ) : (
         <button className="wide-link" onClick={() => a.showMystery()}>
           Today’s mystery station <ChevronRight size={15} />

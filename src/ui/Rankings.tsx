@@ -1,16 +1,17 @@
 import { useMemo } from 'react'
-import { trains, numberFormat, type Train } from '../core/catalog'
+import { trains, numberFormat, shortDistance, type Train } from '../core/catalog'
 import { route } from '../core/geometry'
 import { dayLabel } from '../core/time'
 import { busiestStations } from '../core/explore'
 import { useApp } from './controller'
 import { Back, Row, StationRow } from './common'
 
+// Split the ranking only once local services are in the timetable.
+const localService = () => trains.some(shortDistance)
 let longest: { t: Train; d: number }[] | undefined
 function getLongest() {
   if (!longest)
     longest = trains
-      .filter((t) => t.stops.at(-1)![1] - t.stops[0][2] > 36 * 60)
       .map((t) => ({ t, d: route(t).total }))
       .sort((a, b) => b.d - a.d)
       .slice(0, 25)
@@ -18,28 +19,31 @@ function getLongest() {
 }
 function StationRanking() {
   const a = useApp()
-  const traffic = (a.page.kind === 'rank' && a.page.traffic) || 'mainline'
+  const traffic =
+    (a.page.kind === 'rank' && a.page.traffic) || (localService() ? 'intercity' : 'all')
   const ranked = useMemo(() => busiestStations(a.day, traffic), [a.day, traffic, trains])
   return (
     <>
-      <div className="segmented full traffic-mode">
-        {(
-          [
-            ['mainline', 'Mainline'],
-            ['suburban', 'Suburban'],
-            ['all', 'All'],
-          ] as const
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            className={traffic === k ? 'chosen' : ''}
-            aria-pressed={traffic === k}
-            onClick={() => a.setPage({ kind: 'rank', sort: 'busy', traffic: k })}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {localService() && (
+        <div className="segmented full traffic-mode">
+          {(
+            [
+              ['intercity', 'Intercity & mail'],
+              ['local', 'Commuter & local'],
+              ['all', 'All'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              className={traffic === k ? 'chosen' : ''}
+              aria-pressed={traffic === k}
+              onClick={() => a.setPage({ kind: 'rank', sort: 'busy', traffic: k })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="ranking-label">
         <span>{dayLabel(a.day, true)} · Scheduled stops</span>
         <span>Trains</span>
@@ -50,8 +54,7 @@ function StationRanking() {
         ))}
       </div>
       <p className="note">
-        Includes origins and destinations. Mainline includes MEMU and DEMU services. Suburban
-        includes EMU locals. Parcel trains are excluded.
+        Includes origins and destinations. Only trains in this timetable are counted.
       </p>
     </>
   )
@@ -63,8 +66,6 @@ export function Ranked() {
     speed: 'Fastest now',
     busy: 'Busy stations',
     distance: 'Longest routes',
-    special: 'Special trains',
-    parcel: 'Parcel trains',
   }[sort]
   const list =
     sort === 'speed'
@@ -72,12 +73,6 @@ export function Ranked() {
           .filter((r) => !r.halt && r.match && r.speedKnown)
           .sort((a, b) => b.speed - a.speed)
           .slice(0, 25)
-      : []
-  const others =
-    sort === 'special' || sort === 'parcel'
-      ? trains
-          .filter((t) => t.group === (sort === 'parcel' ? 7 : 6))
-          .sort((x, y) => Number(a.running.has(y.num)) - Number(a.running.has(x.num)))
       : []
   return (
     <>
@@ -90,11 +85,8 @@ export function Ranked() {
           <p className="lead">
             {
               {
-                speed:
-                  'Ranked by projected speed along the mapped route. Conflicting reports are excluded.',
-                distance: 'Longest mapped services with a journey over 36 hours.',
-                special: 'Specials with a repeated pattern in recent schedules.',
-                parcel: 'Scheduled parcel services. Other freight trains are outside this feed.',
+                speed: 'Ranked by speed estimated from the timetable and the mapped route.',
+                distance: 'Longest services in this timetable by route distance.',
               }[sort]
             }
           </p>
@@ -106,9 +98,6 @@ export function Ranked() {
               ))}
             {list.map((r) => (
               <Row key={r.id} r={r} />
-            ))}
-            {others.map((t) => (
-              <Row key={t.num} train={t} />
             ))}
           </div>
         </>

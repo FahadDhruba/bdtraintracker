@@ -1,3 +1,5 @@
+import { features } from './features.ts'
+import { trainNumber } from './link.ts'
 import { trains, type Train, type Point } from './catalog.ts'
 import { along, bearing, clamp, leg, route, type Route } from './geometry.ts'
 import profiles from './profiles.json' with { type: 'json' }
@@ -131,7 +133,7 @@ export function nextStopIndex(r: Run) {
   return i
 }
 export const canReport = (t: Train) =>
-  /^\d{5}$/.test(t.num) && t.group !== 7 && !t.regional && !t.external
+  features.reports && trainNumber.test(t.num) && !t.regional && !t.external
 export const fresh = (fix: Fix | undefined, ts: number) =>
   !!fix && ts >= fix.stamp - 2 * MIN && ts - fix.stamp <= 30 * MIN
 export const recentEvent = (fix: Fix | undefined, ts: number) =>

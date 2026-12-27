@@ -1,4 +1,5 @@
 import { type Stop, type Train, makeTrain, stations, point, numbered } from './catalog.ts'
+import { trainNumber } from './link.ts'
 import { completion } from './arrivals.ts'
 import { leg, nearestOn, route, indexAt } from './geometry.ts'
 import {
@@ -27,6 +28,11 @@ import {
 export { readBoard, type BoardReport } from './boardReports.ts'
 export class RouteMismatch extends Error {}
 
+// No live source for Bangladesh is connected yet. To add one, set its address
+// here, allow the host in public/_headers and turn on features.reports. The
+// readers below expect the response fields described in docs/live-reports.md.
+const provider: string | undefined = undefined
+
 // A map open, a selection or an explicit refresh can overlap. Keep
 // the shared provider out of map animation, polling and bulk data generation.
 const pending = new Map<string, Promise<unknown>>()
@@ -42,6 +48,7 @@ type Network =
 export function request(path: Lookup, body: Obj): Promise<unknown>
 export function request(path: Network): Promise<unknown>
 export async function request(path: Lookup | Network, body?: Obj) {
+  if (!provider) throw Error('No report provider')
   const key = path + JSON.stringify(body)
   const previous = memory.get(key)
   if (previous && Date.now() - previous.stamp < 60_000) return previous.data
@@ -53,7 +60,7 @@ export async function request(path: Lookup | Network, body?: Obj) {
   nextSlot = slot.then(() => new Promise<void>((resolve) => setTimeout(resolve, 280)))
   const current = (async () => {
     await slot
-    const response = await fetch('https://lokox.devh.in/api/v1/' + path, {
+    const response = await fetch(provider + path, {
       method: body ? 'POST' : 'GET',
       priority: path === 'live/trains?status=arrived' ? 'low' : 'auto',
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -563,7 +570,7 @@ export function parseSchedule(raw: unknown, num: string, forDay: number): Train 
   )
     throw Error('No complete route')
   const base = numbered.get(num)
-  const cat = base?.cat || text(o.train_type) || 'MEX'
+  const cat = base?.cat || text(o.train_type) || 'IC'
   const rawName = text(o.train_name ?? o.name) || base?.raw || 'Train ' + num
   const mask = o.running_days === '1111111' ? 127 : (base?.days ?? 1 << ((forDay + 4) % 7))
   const train = makeTrain([num, rawName, cat, mask, stops, []])
@@ -579,7 +586,7 @@ export function parseSchedule(raw: unknown, num: string, forDay: number): Train 
   return { ...train, external: true }
 }
 export async function fetchSchedule(n: string, day: number) {
-  if (!/^\d{5}$/.test(n)) throw Error('Invalid train number')
+  if (!trainNumber.test(n)) throw Error('Invalid train number')
   return parseSchedule(await request('train/schedule', { train: n }), n, day)
 }
 export function parseFormation(raw: unknown, t: Train) {

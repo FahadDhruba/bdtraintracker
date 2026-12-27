@@ -79,7 +79,7 @@ export function useTrainReports(notify: (text: string) => void) {
         if (manual)
           notify(
             changed
-              ? 'Route mismatch. Verify the stops on NTES.'
+              ? 'Route mismatch. Verify the stops with Bangladesh Railway.'
               : 'No fresh report. Showing the current projection.',
           )
       }

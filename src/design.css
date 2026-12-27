@@ -600,25 +600,13 @@ kbd {
 
 .wordmark,
 .about-id .wordmark {
-  display: inline-flex;
-  align-items: center;
   color: var(--ink);
-  width: 143px;
-  line-height: 0;
-}
-.wordmark .brand-name,
-.about-id .brand-name {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+  font-family: 'Manrope Variable', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
   white-space: nowrap;
-}
-.lettering {
-  display: block;
-  width: 100%;
-  overflow: visible;
 }
 .identity {
   gap: 8px;
@@ -642,8 +630,7 @@ kbd {
   gap: 2px;
 }
 .pocket-details .wordmark {
-  width: 87px;
-  line-height: 0;
+  font-size: 14px;
   pointer-events: none;
 }
 .mobile .pocket .count {
@@ -685,7 +672,7 @@ kbd {
 }
 @media (max-width: 360px) {
   .pocket-details .wordmark {
-    width: 75px;
+    font-size: 12.5px;
   }
   .mobile .pocket .count i {
     display: none !important;
@@ -707,13 +694,6 @@ kbd {
   .mobile .pocket .count {
     font-size: 0;
   }
-}
-.identity .lettering,
-.about-id .lettering {
-  color: #0c2442;
-}
-:root[data-theme='dark'] .wordmark .lettering {
-  color: #f4f8ff;
 }
 .about-id .wordmark {
   margin: 4px 0;

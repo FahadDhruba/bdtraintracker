@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#0c2442" />
-    <link rel="icon" href="/radar.svg?v=2" type="image/svg+xml" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/brand/fonts.css" />
-    <title>TrainRadar · Page not found</title>
+    <title>BD Rail Map · Page not found</title>
     <style>
       * {
         box-sizing: border-box;
@@ -42,10 +42,15 @@
         aspect-ratio: 2.25;
         object-fit: cover;
       }
-      .mark {
-        display: block;
-        width: 207px;
-        margin: 23px auto 24px auto;
+      p.mark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        margin: 23px auto;
+        color: inherit;
+        font: 800 22px/1.2 Manrope, Inter, sans-serif;
+        letter-spacing: -0.04em;
       }
       h1 {
         font-family: Manrope, Inter, sans-serif;
@@ -99,17 +104,10 @@
   <body>
     <main>
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="/art/india-map-night.jpg" />
-        <img src="/art/india-map.jpg" alt="" />
+        <source media="(prefers-color-scheme: dark)" srcset="/art/rail-night.svg" />
+        <img src="/art/rail-day.svg" alt="" />
       </picture>
-      <picture class="mark">
-        <source media="(prefers-color-scheme: dark)" srcset="/brand/trainradar-dark.svg" />
-        <img
-          src="/brand/trainradar-light.svg"
-          alt="TrainRadar"
-          style="aspect-ratio: 348/70; object-fit: contain"
-        />
-      </picture>
+      <p class="mark"><img src="/icon.svg" width="32" height="32" alt="" /> BD Rail Map</p>
       <h1>Wrong platform</h1>
       <p>We couldn’t find this page. You can search for a train or station on the map.</p>
       <a href="/">Open the map <span aria-hidden="true">→</span></a>

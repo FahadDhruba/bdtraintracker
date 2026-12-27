@@ -1,5 +1,5 @@
 name: Something is broken
-description: Report a problem with the map, controls, search or 3D rides.
+description: Report a problem with the map, controls, or search.
 title: "[Bug] "
 body:
   - type: markdown
@@ -10,7 +10,7 @@ body:
     id: reproduce
     attributes:
       label: How can we reproduce it?
-      description: Include a public TrainRadar link or train number, the date and time in IST, and the steps you took.
+      description: Include a link or train number, the date and time in Bangladesh, and the steps you took.
     validations:
       required: true
   - type: textarea

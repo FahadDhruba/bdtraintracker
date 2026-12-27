@@ -65,7 +65,7 @@ export function linkPlugin() {
         if (path.endsWith('/data/snapshot.json')) cache = undefined
       })
       server.middlewares.use((req, res, next) => {
-        const key = req.url?.match(/^\/data\/links\/(\d{3,4})\.bin(?:\?.*)?$/)?.[1]
+        const key = req.url?.match(/^\/data\/links\/(\d{3})\.bin(?:\?.*)?$/)?.[1]
         if (!key) return next()
         const bytes = (cache ??= linkIndex()).packed(key)
         if (!bytes) {

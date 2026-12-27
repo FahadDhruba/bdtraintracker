@@ -1,7 +1,7 @@
 /* The passport uses a dark printed cover in either map theme. */
 .passport-link,
 .passport-cover {
-  --cover: url('/art/india-by-rail-night.jpg');
+  --cover: url('/art/rail-night.svg');
   color: #fff;
   background:
     linear-gradient(95deg, #071e3dfc 0%, #0a2850ea 33%, #09264729 91%),

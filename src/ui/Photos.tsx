@@ -18,32 +18,8 @@ import {
 } from '../core/photos'
 import { useApp } from './controller'
 
-const framing: Partial<Record<ImageId, string>> = {
-  'vb-sbc': '81% 50%',
-  'vb-mysuru': '24% 50%',
-  'dusk-memu': '43% 54%',
-  memu: '74% 54%',
-  'mumbai-raj': '78% 50%',
-  shatabdi: '30% 54%',
-  jan: '52% 55%',
-  sampark: '60% 52%',
-  'vb-mumbai': '25% 58%',
-  'vb-shirdi': '70% 52%',
-  western: '24% 50%',
-  demu: '39% 57%',
-  'vb-srinagar': '46% 50%',
-  sleeper: '30% 52%',
-  amrit: '22% 50%',
-  wap7: '68% 53%',
-  'chennai-local': '23% 55%',
-  'delhi-raj': '20% 50%',
-  garib: '32% 48%',
-  CSMT: '50% 41%',
-  LKO: '50% 55%',
-  HWH: '50% 41%',
-  SBC: '55% 50%',
-  YPR: '42% 55%',
-}
+// Focal points for photos that need a different crop.
+const framing: Partial<Record<ImageId, string>> = {}
 export function Photograph({
   id,
   small = false,
@@ -91,17 +67,17 @@ export function Photograph({
   )
 }
 
-const photoCount = Object.keys(photos).length
+const photoIds = Object.keys(photos) as ImageId[]
 export function PhotoArchive() {
   return (
     <a className="photo-archive" href="/photos/credits.html" target="_blank" rel="noreferrer">
       <span className="photo-stack" aria-hidden="true">
-        {(['CSMT', 'pamban-old', 'vb-sunset'] as const).map((id) => (
+        {photoIds.slice(0, 3).map((id) => (
           <Photograph key={id} id={id} small alt="" />
         ))}
       </span>
       <span>
-        Browse the photo archive<small>{photoCount} photographs</small>
+        Browse the photo archive<small>{photoIds.length} photographs</small>
       </span>
       <ArrowUpRight size={16} />
     </a>

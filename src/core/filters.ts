@@ -29,6 +29,6 @@ export function parseFilters(params: URLSearchParams): Filters {
     allowed: allowed.length ? allowed : availableGroups,
     cat: Object.hasOwn(classes, cat) ? cat : '',
     onlyMoving: params.get('moving') === '1',
-    speed: speed > 0 && speed <= 160 && speed % 5 === 0 ? speed : 0,
+    speed: speed > 0 && speed <= 120 && speed % 5 === 0 ? speed : 0,
   }
 }

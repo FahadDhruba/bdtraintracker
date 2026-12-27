@@ -1,10 +1,17 @@
 import type { Network } from './catalog.ts'
 import type { Rails } from './geometry.ts'
 
-// Keep long-distance services in smaller groups than short suburban ones.
+// Bangladesh Railway numbers have one to four digits. The key is the start of
+// the number, so a shared link downloads ten services at most.
 // This is a download choice only. Every train still uses the same snapshot.
+export const trainNumber = /^\d{1,4}[A-Z]?$/
 export const linkKey = (num: string) =>
-  /^\d{5}[A-Z]?$/.test(num) ? num.slice(0, /^[0128]/.test(num) ? 4 : 3) : undefined
+  trainNumber.test(num)
+    ? num
+        .replace(/[A-Z]$/, '')
+        .padStart(4, '0')
+        .slice(0, 3)
+    : undefined
 
 export type LinkData = { network: Network; rails: Rails; version: string }
 

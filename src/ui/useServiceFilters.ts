@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { groups } from '../core/catalog'
+import { groups, shortDistance, trains } from '../core/catalog'
 import { availableGroups, toggleType, filterParams, parseFilters } from '../core/filters'
 import type { Run } from '../core/motion'
 
 const mapOrder = (r: Run) =>
-  ((parseInt(r.train.num) * 67) % 997) + (r.train.group < 3 ? -120 : r.train.group === 5 ? 50 : 0)
+  ((parseInt(r.train.num) * 67) % 997) + (shortDistance(r.train) ? 50 : -120)
 
 export function useServiceFilters(all: Run[]) {
   const [initialFilters] = useState(() => parseFilters(new URLSearchParams(window.location.search)))
@@ -13,6 +13,11 @@ export function useServiceFilters(all: Run[]) {
   const [onlyMoving, setOnlyMoving] = useState(initialFilters.onlyMoving)
   const [speed, setSpeed] = useState(initialFilters.speed)
   const running = useMemo(() => new Set(all.map((r) => r.train.num)), [all])
+  // The types in this timetable. The filters and key leave out the others.
+  const present = useMemo(
+    () => availableGroups.filter((i) => trains.some((t) => t.group === i)),
+    [trains],
+  )
   const filtered = allowed.length !== groups.length || !!cat || onlyMoving || speed > 0
   const listed = useMemo(
     () =>
@@ -46,6 +51,7 @@ export function useServiceFilters(all: Run[]) {
   const mapLink = new URL('/', window.location.origin)
   if (filtered) mapLink.search = filterParams({ allowed, cat, onlyMoving, speed }).toString()
   return {
+    present,
     allowed,
     toggleGroup,
     setOnly,

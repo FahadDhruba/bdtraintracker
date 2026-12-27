@@ -13,6 +13,8 @@ import {
 import { asof, numberFormat, since, stationList, serviceCount } from '../core/catalog'
 import { dayLabel, today } from '../core/time'
 import { useApp } from './controller'
+import { site } from '../core/site'
+import { features } from '../core/features'
 import { Wordmark } from '../Wordmark'
 
 function SatelliteCredit({ year }: { year: 2016 | 2025 }) {
@@ -47,17 +49,18 @@ export function About() {
   return (
     <div className="about">
       <div className="about-id">
-        <img src="/radar.svg" alt="" width="42" height="42" />
+        <img src="/icon.svg" alt="" width="42" height="42" />
         <div>
           <Wordmark />
           <span>
-            Created by <Link to="https://x.com/_sarthak4">Sarthak Aggarwal</Link>
+            Built on <Link to="https://github.com/CodeSarthak/trainradar">TrainRadar</Link> by
+            Sarthak Aggarwal
           </span>
         </div>
         <button
           className="icon subtle"
-          aria-label="Share TrainRadar"
-          title="Share TrainRadar"
+          aria-label={'Share ' + site.name}
+          title={'Share ' + site.name}
           onClick={() => a.show('invite')}
         >
           <Share size={18} />
@@ -71,76 +74,60 @@ export function About() {
           <b>{numberFormat(stationList.length)}</b> stations
         </span>
       </div>
+      <p>
+        <strong>This is not an official Bangladesh Railway service.</strong> Confirm travel plans
+        with <Link to={site.enquiry}>{site.enquiryName}</Link>.
+      </p>
       <h3>How the map works</h3>
       <p>
-        Opening the map checks service changes, positions and completed journeys via{' '}
-        <Link to="https://loko.devh.in/docs">Loko</Link>. We match them to the train’s date and
-        route, then use the timetable and past journeys to estimate movement. Open Network updates
-        to refresh. When train icons overlap, a small dot and line show where each train is
-        estimated to be. A dotted route means we couldn’t match that section to a track. Between
-        distant stops, a departure up to 90 minutes old can inform a projection if its clock and
-        route agree. We count reports from the last 30 minutes as recent. A confirmed arrival can
-        remove a train even if its exact arrival time is missing.
+        Train positions are estimates. We take the published timetable, place each train on the
+        mapped track and model how it speeds up and brakes between stops. The map has no live
+        reports yet, so it can’t show a delay, a cancellation or a changed route.
       </p>
       <p>
-        Selecting an eligible train checks its running status. Use refresh for another check. A tick
-        marks a reported time. Positions between reports and train speeds are estimates. Nearby
-        ranks possible matches. Unreported delays and cancellations can change the result. Confirm
-        travel plans on <Link to="https://enquiry.indianrail.gov.in/mntes/">NTES</Link>.
+        A dotted route means we couldn’t match that section to a track. When train icons overlap, a
+        small dot and line show where each train is estimated to be.
+      </p>
+      <h3>What’s included</h3>
+      <p>
+        Intercity trains from the timetable that took effect on {dayLabel(today(Date.parse(since)))}{' '}
+        {since.slice(0, 4)}, with changes we could confirm by {dayLabel(today(Date.parse(asof)))}{' '}
+        {asof.slice(0, 4)}. Mail, commuter, local and cross-border trains aren’t included yet. Newly
+        introduced trains and recent time changes can be missing.
       </p>
       <p>
-        Timetable built from runs between {dayLabel(today(Date.parse(since)))} and{' '}
-        {dayLabel(today(Date.parse(asof)))} {asof.slice(0, 4)}, plus regional timetables. Newly
-        introduced trains, diversions and one-off changes can be missing. We refresh this snapshot
-        manually. If a train is missing, try looking up its number.
-      </p>
-      <p>
-        Zoom in or filter by Suburban to see local trains. Some parcel services are included.
-        Freight coverage is partial. Coach formations can change. The 3D trains, platforms and
-        scenery are reconstructions based on mapped tracks, elevation, satellite imagery and
-        building outlines.
+        Station codes are short labels made for this map. They aren’t official Bangladesh Railway
+        codes. A few small stations have an approximate position.
       </p>
       <h3>Sources & credits</h3>
       <p>
-        <Link to="https://huggingface.co/datasets/pjay-in/indian-railways-delays">
-          pjay-in’s NTES archive
-        </Link>{' '}
-        (CC BY 4.0), processed for service days, times and punctuality.{' '}
-        <Link to="https://wr.indianrailways.gov.in/">Western Railway</Link>,{' '}
-        <Link to="https://github.com/reclaimchennai/India_GTFS">India GTFS</Link>,{' '}
-        <Link to="/mumbai-licence.txt">Mumbai data licence</Link>,{' '}
-        <Link to="https://github.com/datameet/railways">DataMeet</Link> and{' '}
-        <Link to="https://github.com/yashveeeeeeer/india-geodata">India Geodata</Link>.
+        Timetable from <Link to={site.enquiry}>Bangladesh Railway</Link>. Tracks, stations,
+        coastline and division borders ©{' '}
+        <Link to="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link> (ODbL).
+        Neighbouring country borders from Natural Earth.
       </p>
       <p>
-        © <Link to="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link>{' '}
-        (ODbL), via <Link to="https://download.geofabrik.de/asia/india.html">Geofabrik</Link>,{' '}
-        <Link to="https://openfreemap.org/">OpenFreeMap</Link>,{' '}
-        <Link to="https://openmaptiles.org/">OpenMapTiles</Link>, Natural Earth.{' '}
+        Background map by <Link to="https://openfreemap.org/">OpenFreeMap</Link> and{' '}
+        <Link to="https://openmaptiles.org/">OpenMapTiles</Link>.{' '}
         <Link to="https://registry.opendata.aws/terrain-tiles/">Mapzen terrain</Link> ·{' '}
         <Link to="/terrain-credits.txt">Terrain credits</Link>.
       </p>
-      <SatelliteCredit year={2025} />
-      <SatelliteCredit year={2016} />
       <p>
-        India outline ©{' '}
-        <Link to="https://surveyofindia.gov.in/pages/outline-maps-of-india">Survey of India</Link>.
-        The map shows India’s official territorial claims. The boundary is generalised for display.
+        Borders are generalised for display. They don’t settle any question about where a border
+        lies.
       </p>
       <p>
-        <Link to="/data/wayside.txt">Station layouts and landmarks</Link> ·{' '}
         <Link to="/data/README.txt">Rail data and licence terms</Link> ·{' '}
-        <Link to="/photos/credits.html">Photo credits</Link> ·{' '}
         <Link to="/third-party-licences.txt">Software credits</Link>
       </p>
       <h3>Privacy</h3>
       <p>
-        Saved trains, searches, settings, Rail Passport journeys and puzzle progress stay in your
-        browser. Your annual ticket shows totals. You can choose to include the station codes for
-        your longest ride. A shared puzzle ticket includes the date, result and number of hints.
-        Nearby matching runs on your device. Map providers receive tile requests for the area you
-        view. On trainradar.co.in, Cloudflare Web Analytics measures visits and page performance.
-        Checks send the selected train, date or station codes to the report provider.
+        Saved trains, searches, settings and Rail Passport journeys stay in your browser. Your
+        annual ticket shows totals. You can choose to include the station codes for your longest
+        ride. Nearby matching runs on your device. Map providers receive tile requests for the area
+        you view.
+        {import.meta.env.VITE_ANALYTICS_HOST === location.hostname &&
+          ' Cloudflare Web Analytics measures visits and page performance.'}
       </p>
       {!a.small && (
         <button className="wide-link" onClick={() => a.show('shortcuts')}>
@@ -159,7 +146,7 @@ export function Shortcuts() {
         ['Esc', 'Go back or close'],
         ['R', 'Show whole route'],
         ['F', 'Follow train'],
-        ['3', 'Enter or leave 3D'],
+        ...(features.rides ? [['3', 'Enter or leave 3D']] : []),
         ['T', 'Change map time'],
         ['D', 'Toggle dark mode'],
       ].map(([k, v]) => (

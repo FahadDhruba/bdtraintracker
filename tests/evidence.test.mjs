@@ -12,7 +12,7 @@ load()
 const day = today(Date.parse('2026-12-18'))
 const at = (m) => start(day) + m * MIN
 const iso = (m) => new Date(at(m)).toISOString()
-const t = numbered.get('66586')
+const t = numbered.get('717')
 const service = (minute, atStop = 0, eventMinute = minute - 2) => ({
   train_number: t.num,
   start_date: '2026-12-18',
@@ -26,46 +26,47 @@ const service = (minute, atStop = 0, eventMinute = minute - 2) => ({
     ...(i === atStop ? { actual_departure_tm: at(eventMinute) / 1000, departed: true } : {}),
   })),
 })
+const now = t.stops[2][2] + 9
 const read = (o, m) => readReport(o, t, day, at(m))
 
 test('source recency and the last confirmed event have separate clocks', () => {
-  const f = read(service(1126, 1, 1090), 1126)
-  assert.equal(f.stamp, at(1126))
-  assert.equal(f.eventStamp, at(1090))
-  assert(fresh(f, at(1126)))
-  assert(!recentEvent(f, at(1126)))
-  assert(recentEvent(read(service(1126, 1, 1101), 1126), at(1126)))
-  const forecast = read({ ...service(1126, 1, 1118), eta: true }, 1126)
-  assert(!recentEvent(forecast, at(1126)))
+  const f = read(service(now, 1, now - 36), now)
+  assert.equal(f.stamp, at(now))
+  assert.equal(f.eventStamp, at(now - 36))
+  assert(fresh(f, at(now)))
+  assert(!recentEvent(f, at(now)))
+  assert(recentEvent(read(service(now, 1, now - 25), now), at(now)))
+  const forecast = read({ ...service(now, 1, now - 8), eta: true }, now)
+  assert(!recentEvent(forecast, at(now)))
   assert.equal(forecast.eventStamp, undefined)
 })
 test('newer envelopes cannot roll back the observed event or station', () => {
-  const old = read(service(1124, 2, 1119), 1124)
-  assert.equal(supersedes(old, read(service(1126, 2, 1118), 1126)), false)
-  assert.equal(supersedes(old, read(service(1126, 1, 1124), 1126)), false)
-  assert.equal(supersedes(old, read({ ...service(1126, 2, 1121), eta: true }, 1126)), false)
-  assert(supersedes(old, read(service(1126, 2, 1121), 1126)))
+  const old = read(service(now - 2, 2, now - 7), now - 2)
+  assert.equal(supersedes(old, read(service(now, 2, now - 8), now)), false)
+  assert.equal(supersedes(old, read(service(now, 1, now - 2), now)), false)
+  assert.equal(supersedes(old, read({ ...service(now, 2, now - 5), eta: true }, now)), false)
+  assert(supersedes(old, read(service(now, 2, now - 5), now)))
   assert(!supersedes(old, { ...old, day: day + 1 }))
-  assert(!supersedes(old, { ...old, number: '12506' }))
+  assert(!supersedes(old, { ...old, number: '718' }))
 })
 test('unidentified movements and a next-day origin clock do not become a report', () => {
   assert.throws(() =>
-    read({ ...service(1126), start_date: undefined, train_number: undefined }, 1126),
+    read({ ...service(now), start_date: undefined, train_number: undefined }, now),
   )
-  const other = service(1126)
+  const other = service(now)
   other.days_schedule[0].sch_departure_tm += 86400
-  assert.throws(() => read(other, 1126), RouteMismatch)
+  assert.throws(() => read(other, now), RouteMismatch)
 })
 test('full cancellation remains date-specific and partial cancellation never hides the whole train', () => {
-  const c = numbered.get('15083'),
-    minute = 18 * 60 + 35,
+  const c = numbered.get('701'),
+    minute = 9 * 60 + 10,
     stamp = at(minute)
   const raw = {
     status: ' cancelled ',
     train_number: c.num,
     start_date: '18-12-2026',
-    source_station: 'CPR',
-    destination_station: 'FBD',
+    source_station: 'CTG',
+    destination_station: 'DHA',
     lastUpdateIsoDate: iso(minute),
   }
   const f = readReport(raw, c, day, stamp)
@@ -75,20 +76,20 @@ test('full cancellation remains date-specific and partial cancellation never hid
   const hit = (r) => r.id === key
   assert(active(stamp, {}).some(hit))
   assert(!active(stamp, fixes).some(hit))
-  assert(board('MHT', stamp, {}).some(hit))
-  assert(!board('MHT', stamp, fixes).some(hit))
-  const listed = stationEvents('MHT', stamp, fixes, 'all').filter(
+  assert(board('DAP', stamp, {}).some(hit))
+  assert(!board('DAP', stamp, fixes).some(hit))
+  const listed = stationEvents('DAP', stamp, fixes, 'all').filter(
     (v) => v.num === c.num && v.day === day,
   )
   assert.equal(listed.length, 1)
   assert(listed[0].cancelled)
   assert(!listed[0].actual)
   assert.equal(listed[0].platform, undefined)
-  assert(!passages(point('MHT'), 5, stamp, fixes).some(hit))
-  assert(!between('MHT', 'SIP', stamp, fixes).some(hit))
+  assert(!passages(point('BRB'), 5, stamp, fixes).some(hit))
+  assert(!between('CTG', 'DAP', stamp, fixes).some(hit))
   assert.equal(run(c, day, stamp, f).phase, 'cancelled')
-  assert.equal(run(c, day, at(1600), f).index, 0)
-  assert(!run(c, day, at(1600), f).speedKnown)
+  assert.equal(run(c, day, at(900), f).index, 0)
+  assert(!run(c, day, at(900), f).speedKnown)
   assert(active(stamp + 1440 * MIN, fixes).some((r) => r.id === runId(c, day + 1)))
   assert.throws(
     () => readReport({ ...raw, status: 'partially_cancelled', cancelled: true }, c, day, stamp),
@@ -102,9 +103,9 @@ test('a different train route cannot cancel a matching minute on this station bo
   const [, a, b] = t.stops[2]
   const row = {
     number: t.num,
-    from_stop: { stn_code: 'HLE' },
-    from_code: 'HSRA',
-    to_code: 'YPR',
+    from_stop: { stn_code: 'ASG' },
+    from_code: 'DHA',
+    to_code: 'SYL',
     live_data: {
       train_no: t.num,
       startDate: '18 Dec 2026',
@@ -114,12 +115,12 @@ test('a different train route cannot cancel a matching minute on this station bo
       cancelled: true,
     },
   }
-  assert(readBoard([row], 'HLE', at(a))[0].cancelled)
-  assert.throws(() => readBoard([{ ...row, from_code: 'NDLS' }], 'HLE', at(a)))
+  assert(readBoard([row], 'ASG', at(a))[0].cancelled)
+  assert.throws(() => readBoard([{ ...row, from_code: 'KHL' }], 'ASG', at(a)))
   assert.throws(() =>
     readBoard(
-      [{ ...row, live_data: { ...row.live_data, destination_station: 'MAO' } }],
-      'HLE',
+      [{ ...row, live_data: { ...row.live_data, destination_station: 'RAJ' } }],
+      'ASG',
       at(a),
     ),
   )
@@ -127,12 +128,12 @@ test('a different train route cannot cancel a matching minute on this station bo
 
 test('a filled time is not an observation if the supplier explicitly marks it unreported', () => {
   for (const flag of [false, 0, '0', 'false', ' FALSE ']) {
-    const raw = service(1126, 2, 1121)
+    const raw = service(now, 2, now - 5)
     const row = raw.days_schedule[2]
     row.reported = flag
     row.arrived = true
-    row.actual_arrival_tm = at(1120) / 1000
-    const f = read(raw, 1126)
+    row.actual_arrival_tm = at(now - 6) / 1000
+    const f = read(raw, now)
     assert.equal(f.calls[2].arrived, false)
     assert.equal(f.calls[2].departed, false)
     assert.equal(f.eventStamp, undefined)
@@ -143,25 +144,25 @@ test('a filled time is not an observation if the supplier explicitly marks it un
 })
 test('an arrival can be confirmed while a filled departure remains a forecast', () => {
   for (const flag of [false, 0, 'false', '0']) {
-    const raw = service(1126, 2, 1121)
+    const raw = service(now, 2, now - 5)
     Object.assign(raw.days_schedule[2], {
-      actual_arrival_tm: at(1120) / 1000,
+      actual_arrival_tm: at(now - 6) / 1000,
       reported: true,
       departed: flag,
     })
-    const f = read(raw, 1126)
+    const f = read(raw, now)
     assert.equal(f.calls[2].arrived, true)
     assert.equal(f.calls[2].departed, false)
-    assert.equal(f.eventStamp, at(1120))
+    assert.equal(f.eventStamp, at(now - 6))
     assert.equal(f.delayEvent, 'arrival')
   }
-  const raw = service(1126, 2, 1121)
+  const raw = service(now, 2, now - 5)
   raw.days_schedule[2].arrival_reported = false
-  raw.days_schedule[2].actual_arrival_tm = at(1120) / 1000
-  assert.equal(read(raw, 1126).calls[2].arrived, false)
-  assert.equal(read(raw, 1126).calls[2].departed, true)
+  raw.days_schedule[2].actual_arrival_tm = at(now - 6) / 1000
+  assert.equal(read(raw, now).calls[2].arrived, false)
+  assert.equal(read(raw, now).calls[2].departed, true)
   raw.days_schedule[2].departure_reported = false
-  assert.equal(read(raw, 1126).eventStamp, undefined)
+  assert.equal(read(raw, now).eventStamp, undefined)
 })
 test('a board with an explicitly unreported arrival cannot confirm a train at a station', () => {
   const [code, a] = t.stops[2]
@@ -173,7 +174,7 @@ test('a board with an explicitly unreported arrival cannot confirm a train at a 
     arrived: true,
     actArr:
       new Date(at(a)).toLocaleTimeString('en-GB', {
-        timeZone: 'Asia/Kolkata',
+        timeZone: 'Asia/Dhaka',
         hour: '2-digit',
         minute: '2-digit',
       }) + ', 18 Dec',
@@ -192,16 +193,16 @@ test('a board with an explicitly unreported arrival cannot confirm a train at a 
 })
 
 test('a conflicting signal-box position can preserve a clock-matched earlier departure only', () => {
-  const train = numbered.get('22691')
-  const index = train.stops.findIndex(([code]) => code === 'BPQ')
-  const stamp = 1440 + 15 * 60 + 7
-  const departure = 1440 + 13 * 60 + 26
+  const train = numbered.get('793')
+  const index = train.stops.findIndex(([code]) => code === 'PBT')
+  const stamp = train.stops[index][2] + 71 + 40
+  const departure = train.stops[index][2] + 71
   const input = {
     start_date: '18-12-2026',
     lastUpdateIsoDate: iso(stamp),
-    curStn: 'VADR',
+    curStn: 'KDB',
     running_status: 'running',
-    distance: 1334,
+    distance: 390,
     days_schedule: train.stops.map(([station_code, a, b], i) => ({
       station_code,
       stops: true,
@@ -212,22 +213,22 @@ test('a conflicting signal-box position can preserve a clock-matched earlier dep
     })),
   }
   input.days_schedule.splice(index + 1, 0, {
-    station_code: 'BPK',
+    station_code: 'BMH',
     stops: false,
     curStn: true,
     actual_departure_tm: at(stamp - 15) / 1000,
   })
   const check = (report) => readReport(report, train, day, at(stamp))
   const f = check(input)
-  assert.equal(f.station, 'BPQ')
+  assert.equal(f.station, 'PBT')
   assert.equal(f.eventStamp, at(departure))
   assert.equal(f.delay, 71)
   assert(!recentEvent(f, at(stamp)))
   assert.equal(f.anchor, undefined)
   assert.equal(f.calls[index + 1].arrival, undefined)
   assert.equal(f.passed.length, 0)
-  assert.equal(check({ ...input, train_no: '22691' }).eventStamp, at(departure))
-  assert.throws(() => check({ ...input, train_number: '22691', train_no: '22692' }))
+  assert.equal(check({ ...input, train_no: '793' }).eventStamp, at(departure))
+  assert.throws(() => check({ ...input, train_number: '793', train_no: '794' }))
   assert.throws(
     () => check({ ...input, days_schedule: input.days_schedule.slice(1) }),
     RouteMismatch,

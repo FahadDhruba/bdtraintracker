@@ -10,6 +10,7 @@ import { readBoard, request } from '../core/reports'
 import { freshBoard } from '../core/boardReports'
 import { Back, Heading, Hint, More, iconStyle } from './common'
 import { useApp } from './controller'
+import { features } from '../core/features'
 import { enquiryUrl, delayTone, SourceLink } from './detailParts'
 
 type BoardData = { at: number; data: ReturnType<typeof readBoard> }
@@ -75,16 +76,16 @@ export function StationPanel() {
           Nearby
         </button>
       </div>
-      <DelayCard code={code} reports={report?.data} />
+      {features.delayHistory && <DelayCard code={code} reports={report?.data} />}
       <Story code={code} />
       <Heading title="Station board">
-        {a.clock.live ? (
+        {features.reports && a.clock.live ? (
           <button className="text-btn" disabled={loading} onClick={() => void check()}>
             <RefreshCw className={loading ? 'spin' : ''} size={13} />{' '}
             {loading ? 'Checking…' : report ? 'Checked ' + clock(report.at) : 'Check reports'}
           </button>
         ) : (
-          <span className="muted">{clock(a.now)} IST</span>
+          <span className="muted">{clock(a.now)} BST</span>
         )}
       </Heading>
       <div className="segmented full board-types">
@@ -111,7 +112,7 @@ export function StationPanel() {
       </div>
       <p className="note">
         {filter === 'pass' ? 'Passing within 210 m without a scheduled halt. ' : ''}Last 15 min and
-        next 3 hours · IST
+        next 3 hours · BST
         {err || (report && !hasUpdates) ? ' · No fresh station report' : ''}
         {a.updates.unavailable ? ' · Service changes may be missing' : ''}
         {trains.some((row) => row.actual)
@@ -152,9 +153,9 @@ export function StationPanel() {
                 disabled={v.cancelled}
                 title={
                   v.plannedCancellation
-                    ? 'Cancelled under the winter timetable. Check NTES for reinstatement.'
+                    ? 'Withdrawn on this date. Check with Bangladesh Railway.'
                     : v.cancelled
-                      ? 'This call was cancelled. Check NTES for the rest of the route.'
+                      ? 'This call was cancelled. Check with Bangladesh Railway for the rest of the route.'
                       : undefined
                 }
                 style={
@@ -178,7 +179,7 @@ export function StationPanel() {
                   <span className="row-meta">
                     <b className="service">{num}</b>
                     <span title={v.route}>
-                      {v.plannedCancellation ? 'Winter timetable' : v.route}
+                      {v.plannedCancellation ? 'Planned cancellation' : v.route}
                     </span>
                   </span>
                 </span>
@@ -229,7 +230,7 @@ export function StationPanel() {
           station for changes.
         </p>
       )}
-      <SourceLink href={enquiryUrl}>Verify station departures on NTES</SourceLink>
+      <SourceLink href={enquiryUrl}>Bangladesh Railway</SourceLink>
     </>
   )
 }

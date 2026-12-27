@@ -1,13 +1,15 @@
 export const DAY = 86400000,
-  IST = 19800000,
+  // Bangladesh Standard Time is UTC+6 all year.
+  OFFSET = 21600000,
   MIN = 60000
-export const today = (ts: number) => Math.floor((ts + IST) / DAY)
-export const start = (day: number) => day * DAY - IST
+export const zone = 'BST'
+export const today = (ts: number) => Math.floor((ts + OFFSET) / DAY)
+export const start = (day: number) => day * DAY - OFFSET
 export const sinceStart = (day: number, ts: number) => (ts - start(day)) / MIN
 export const dayString = (day: number) => new Date(day * DAY).toISOString().slice(0, 10)
 export const weekday = (day: number) => (((day + 4) % 7) + 7) % 7
 export const dayLabel = (day: number, long = false) =>
-  new Date(day * DAY).toLocaleDateString('en-IN', {
+  new Date(day * DAY).toLocaleDateString('en-GB', {
     timeZone: 'UTC',
     day: 'numeric',
     month: 'short',
@@ -19,7 +21,7 @@ export function fmt(value: number) {
   const mins = ((Math.floor(value) % 1440) + 1440) % 1440
   return pad(Math.floor(mins / 60)) + ':' + pad(mins % 60)
 }
-export const clock = (ts: number) => fmt((ts + IST) / MIN)
+export const clock = (ts: number) => fmt((ts + OFFSET) / MIN)
 export function duration(mins: number) {
   let n = Math.max(0, Math.round(mins))
   const d = Math.floor(n / 1440)

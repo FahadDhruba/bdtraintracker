@@ -6,20 +6,19 @@ import './design.css'
 import { boot } from './core/startup'
 import type { LoadPhase } from './core/transfer'
 import { App } from './App'
+import { site } from './core/site'
 import { visitMetrics } from './analytics'
 
 function LoadError() {
   return (
     <main className="boarding splash">
       <picture className="boarding-view">
-        <source media="(prefers-color-scheme: dark)" srcSet="/art/india-map-night.jpg" />
-        <img src="/art/india-map.jpg" alt="" />
+        <source media="(prefers-color-scheme: dark)" srcSet="/art/rail-night.svg" />
+        <img src="/art/rail-day.svg" alt="" />
       </picture>
-      <h1>
-        <picture className="boarding-logo">
-          <source media="(prefers-color-scheme: dark)" srcSet="/brand/trainradar-dark.svg" />
-          <img src="/brand/trainradar-light.svg" alt="TrainRadar" />
-        </picture>
+      <h1 className="boarding-logo">
+        <img src="/icon.svg" width="38" height="38" alt="" />
+        {site.name}
       </h1>
       <p role="alert">The map couldn’t finish loading. Check your connection and try again.</p>
       <button className="primary" onClick={() => location.reload()}>

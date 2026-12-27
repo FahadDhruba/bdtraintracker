@@ -9,7 +9,6 @@ import {
   LocateFixed,
   Route,
   Shuffle,
-  Sparkles,
   TrendingUp,
   Tickets,
 } from 'lucide-react'
@@ -19,7 +18,8 @@ import { highlights } from '../core/explore'
 import { useApp } from './controller'
 import { Heading, Hint, Row, StationRow, More } from './common'
 import { Cities } from './Search'
-import { Posters } from './ExploreIndia'
+import { ScenicRides } from './Rides'
+import { features } from '../core/features'
 import { Nearby } from './Nearby'
 import { DailyPhoto } from './Mystery'
 import { PassportLink } from './Passport'
@@ -66,8 +66,8 @@ function Explore() {
   }
   return (
     <>
-      {!a.filtered && <Posters />}
-      {!a.filtered && <DailyPhoto />}
+      {features.rides && !a.filtered && <ScenicRides />}
+      {features.mystery && !a.filtered && <DailyPhoto />}
       <Heading
         title={
           a.filtered
@@ -123,17 +123,9 @@ function Explore() {
             ['speed', 'Fastest now', 'Gauge'],
             ['distance', 'Longest routes', 'Route'],
             ['busy', 'Busy stations', 'Station'],
-            ['special', 'Special trains', 'Special'],
           ] as const
         ).map(([sort, label, desc]) => {
-          const Icon =
-            desc === 'Gauge'
-              ? TrendingUp
-              : desc === 'Route'
-                ? Route
-                : desc === 'Special'
-                  ? Sparkles
-                  : Landmark
+          const Icon = desc === 'Gauge' ? TrendingUp : desc === 'Route' ? Route : Landmark
           return (
             <button key={sort} onClick={() => a.navigate({ kind: 'rank', sort }, { snap: 'full' })}>
               <Icon size={16} />
@@ -143,24 +135,26 @@ function Explore() {
           )
         })}
       </div>
-      {a.clock.live && (
+      {features.reports && a.clock.live && (
         <button className="delay-explore" onClick={() => a.show('counts')}>
           <Activity size={17} /> Network updates
           <span>{a.updates.loading ? 'Checking…' : 'Coverage'}</span>
           <ChevronRight size={14} />
         </button>
       )}
-      <button className="delay-explore" onClick={() => a.showDelays()}>
-        <Activity size={17} /> Station delays
-        <span>7-day map</span>
-        <ChevronRight size={14} />
-      </button>
+      {features.delayHistory && (
+        <button className="delay-explore" onClick={() => a.showDelays()}>
+          <Activity size={17} /> Station delays
+          <span>7-day map</span>
+          <ChevronRight size={14} />
+        </button>
+      )}
       <button className="delay-explore" onClick={a.openPassport}>
         <Tickets size={17} /> Rail Passport
         <span>My journeys</span>
         <ChevronRight size={14} />
       </button>
-      <PhotoArchive />
+      {features.photos && <PhotoArchive />}
       <Heading title="Jump to a city" />
       <Cities />
     </>

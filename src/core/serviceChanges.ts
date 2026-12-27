@@ -1,3 +1,4 @@
+import { trainNumber } from './link.ts'
 import { numbered, type Train } from './catalog.ts'
 import { dayString, start, MIN, DAY, today } from './time.ts'
 import { record, text, timestamp, codeOf, type Obj } from './reportFields.ts'
@@ -57,8 +58,8 @@ function noticeOf(c: Obj, issued: number): Notice | undefined {
     date = c.startDate
   if (
     typeof number !== 'string' ||
-    !/^\d{5}[A-Z]?$/.test(number) ||
-    number.startsWith('00000') ||
+    !trainNumber.test(number) ||
+    /^0+$/.test(number) ||
     typeof date !== 'string' ||
     !/^\d{4}-\d\d-\d\d$/.test(date)
   )

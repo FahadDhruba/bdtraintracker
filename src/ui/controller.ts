@@ -39,7 +39,9 @@ import { type MapAPI, type Pose, type Camera, type MapTarget } from '../MapStage
 import { type MapSettings } from '../palette'
 import { useServiceFilters } from './useServiceFilters'
 import { readJourneyDay, readRideOptions, journeyLink, type RideOptions } from '../core/rideLinks'
-import { linkKey } from '../core/link'
+import { linkKey, trainNumber } from '../core/link'
+import { features } from '../core/features'
+import { site } from '../core/site'
 import { type LoadPhase } from '../core/transfer'
 import { prioritizeRoute } from '../core/startup'
 import { useAppearance, useStored } from './preferences'
@@ -49,7 +51,6 @@ export type Page =
   | { kind: 'near'; p?: Point; label?: string }
   | { kind: 'saved' }
   | { kind: 'passport' }
-  | { kind: 'india' }
   | { kind: 'mystery'; date?: number }
   | { kind: 'delays'; index: number; filter?: 'all' | 'high' | 'low'; query?: string }
   | { kind: 'search'; query: string; scope?: { question: Question; regions?: Regions } }
@@ -65,7 +66,7 @@ export type Page =
   | {
       kind: 'rank'
       traffic?: import('../core/explore').StationTraffic
-      sort: 'distance' | 'busy' | 'speed' | 'parcel' | 'special'
+      sort: 'distance' | 'busy' | 'speed'
     }
 export type Popup =
   | 'logTrip'
@@ -75,7 +76,6 @@ export type Popup =
   | 'scenery'
   | 'photograph'
   | 'clue'
-  | 'artwork'
   | 'about'
   | 'layers'
   | 'filters'
@@ -86,7 +86,7 @@ export type Popup =
   | 'locations'
   | 'shortcuts'
 type Entry = { page: Page; pose?: Pose; snap: Snap; scroll: number }
-export const brand = 'TrainRadar'
+export const brand = site.name
 const initialPage = (): Page => ({ kind: 'explore' })
 export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
   const tracks = phase === 'ready'
@@ -100,7 +100,7 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
     page.kind === 'mystery' ? page.date : undefined,
   )
   const delays = useDelays(
-    page.kind === 'station' || page.kind === 'delays',
+    features.delayHistory && (page.kind === 'station' || page.kind === 'delays'),
     page.kind === 'delays' ? page.index : undefined,
     page.kind === 'delays' ? page.filter : undefined,
   )
@@ -410,7 +410,7 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
     const dy =
       Math.max(0.015, Math.abs(north - p[1]), Math.abs(south - p[1])) /
       Math.cos((north * Math.PI) / 180)
-    const z = clamp(Math.log2((Math.min(w / dx, h / dy) * 180) / 512), 1.8, 12)
+    const z = clamp(Math.log2((Math.min(w / dx, h / dy) * 180) / 512), 4, 12)
     navigate(
       { kind: 'search', query, scope: { question, regions } },
       { snap: 'half', target: { kind: 'point', p, z, results: true } },
@@ -552,6 +552,7 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
     setPendingRide({ num: train.num, angle: 'window', mode: 'day', sight: id, returnToList: true })
   }
   function ride(a?: Adventure, options?: RideOptions) {
+    if (!features.rides) return
     if (!a && selected && (!ready || !routeReady)) {
       setPendingRide({ ...options, num: selected.train.num })
       notify('Preparing the 3D ride…')
@@ -676,8 +677,7 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
       placing ||
       page.kind === 'search' ||
       page.kind === 'between' ||
-      page.kind === 'rank' ||
-      page.kind === 'india'
+      page.kind === 'rank'
     ) {
       back()
       return
@@ -722,6 +722,7 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
     )
   }
   async function missing(n: string, runDay?: number) {
+    if (!features.reports) return notify('Train ' + n + ' isn’t in this timetable.')
     const t = await loadSchedule(n, runDay ?? day)
     if (!t) return
     select(t, runDay ?? day)
@@ -796,9 +797,9 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
     const d = iso === null ? undefined : readJourneyDay(iso, day)
     if (url.searchParams.has('passport')) {
       openPassport()
-    } else if (url.searchParams.has('mystery')) {
+    } else if (features.mystery && url.searchParams.has('mystery')) {
       showMystery(sharedDay(url.searchParams.get('mystery'), today(Date.now())))
-    } else if (url.searchParams.has('delays')) {
+    } else if (features.delayHistory && url.searchParams.has('delays')) {
       showDelays()
     } else if (t) {
       if (iso !== null && d === undefined) {
@@ -807,13 +808,13 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
         return
       }
       select(t, d)
-      if (url.searchParams.get('view') === '3d') {
+      if (features.rides && url.searchParams.get('view') === '3d') {
         setPendingRide({ num: t.num, ...readRideOptions(url.searchParams, false) })
       }
     } else if (s && Object.hasOwn(stations, s)) openStation(s, true)
-    else if (/^\d{5}[A-Z]?$/.test(n)) {
+    else if (trainNumber.test(n)) {
       find(n)
-      notify('Service missing from this timetable. Check for a new schedule.')
+      notify('Train ' + n + ' isn’t in this timetable.')
     }
   }, [complete, phase, ready, flat, priority])
   // Both an early tap and a ride link wait for the same route and map.
@@ -890,7 +891,7 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
       }
       if (event.key === 'f' && selected && !three) focus()
       if (event.key === 'r' && selected && !three) fullRoute()
-      if (event.key === '3' && selected) {
+      if (features.rides && event.key === '3' && selected) {
         if (three) leave3D()
         else ride()
       }

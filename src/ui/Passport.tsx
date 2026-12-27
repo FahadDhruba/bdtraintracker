@@ -15,6 +15,7 @@ import { name, numberFormat } from '../core/catalog'
 import { tripKey, type RailTrip } from '../core/passport'
 import { dayLabel, today } from '../core/time'
 import { useApp } from './controller'
+import { site } from '../core/site'
 import { Heading, More } from './common'
 
 export function PassportLink() {
@@ -150,7 +151,7 @@ export function PassportPanel() {
       <>
         <div className="passport-cover empty">
           <span>Rail Passport</span>
-          <strong>India by rail</strong>
+          <strong>{site.tagline}</strong>
         </div>
         <h2 className="passport-welcome">Where have you been?</h2>
         <p className="passport-copy">
