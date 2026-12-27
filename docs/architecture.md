@@ -42,4 +42,6 @@ Saved trains, settings and Rail Passport journeys stay in the browser. Nearby is
 
 Run `npm run build` and serve `dist/` from the root of a domain. Keep the rules in [_headers](../public/_headers), or add the same rules to your host.
 
+For Vercel, import the repository. [vercel.json](../vercel.json) sets the build and repeats the rules in `_headers`, which Vercel ignores. Change both files together; a test compares them.
+
 For Cloudflare, copy [the example config](../wrangler.example.jsonc) to `wrangler.jsonc` and choose a name. `npm run publish:site` then publishes to the signed-in account.

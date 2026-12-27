@@ -25,7 +25,7 @@ A key must stay on a small server, because visitors can read everything in the a
 
 1. Get permission from the owner of the data.
 2. Set the `provider` address in [reports.ts](../src/core/reports.ts).
-3. Add that address to `connect-src` in [_headers](../public/_headers). The browser blocks it otherwise.
+3. Add that address to `connect-src` in [_headers](../public/_headers) and [vercel.json](../vercel.json). The browser blocks it otherwise.
 4. Turn on `reports` in [features.ts](../src/core/features.ts).
 5. Name the source in [About](../src/ui/About.tsx) and in [NOTICE.md](../NOTICE.md).
 
