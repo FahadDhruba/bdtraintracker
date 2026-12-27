@@ -1,0 +1,193 @@
+# Plan: a Bangladesh Railway version
+
+Researched 27 December 2026. This plan adapts TrainRadar, which covers India, to Bangladesh Railway (BR).
+
+**Recommendation:** first ship an honest timetable map in Bangla and English. Add passenger reports next, and pursue official GPS in parallel. No public BR live feed was found, so live data is the main risk.
+
+## 1. What the project does now
+
+- React, TypeScript, Vite and MapLibre, with a custom WebGL 3D ride. Everything is served as static files. There is no backend, database or account.
+- Python scripts turn a timetable and OpenStreetMap (OSM) rails into compact files. The browser then calculates each train's position from the clock.
+- The included data has 12,352 services and 8,411 stations, all for India.
+- Indian live delays come from Loko, and Indian timetables and delay history come from 35 daily archive files. **Neither covers Bangladesh.**
+
+## 2. What can be reused
+
+| Part                                                                 | Decision             | Work needed                                                                                      |
+| -------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| Map, search, boards, Nearby, Saved, sharing, Rail Passport           | Keep                 | Replace names, examples and text                                                                 |
+| Position engine (`src/core/motion.ts`, `geometry.ts`)                | Keep                 | Set speeds for BR trains in `profiles.json`                                                      |
+| Clock (`src/core/time.ts`)                                           | Change               | Indian time is UTC+5:30 and Bangladesh is UTC+6. Also change the time zone in the Python scripts |
+| Track matching (`extract.py`, `tracks.py`, `stations.py`, `pack.py`) | Adapt                | Use the Bangladesh OSM extract, Bangla names and BR station codes                                |
+| Timetable builder (`scripts/timetable.py`)                           | Replace              | It infers schedules from Indian run history. BR needs an importer for a reviewed CSV             |
+| Train types and aliases (`src/core/catalog.ts`)                      | Replace              | Intercity, Mail/Express, Commuter, Local, Container and cross-border                             |
+| Live reports (`networkReports.ts`, `reports.ts`, `boardReports.ts`)  | Replace the provider | Keep the matching and freshness rules. Remove Loko from the code and from `public/_headers`      |
+| Station delays and past performance                                  | Hide at first        | Needs our own history. Bring it back after several weeks of reports                              |
+| Stories, photos, Mystery Station                                     | Replace the content  | Bangladeshi stations, with a credit for every photo                                              |
+| 3D rides                                                             | Last                 | BR main lines are diesel, so new locomotives are needed and overhead wires must go               |
+| Name, logo, artwork, models                                          | Replace              | Not covered by the MIT licence, see section 6                                                    |
+
+The interface text is written directly in English in the components. Bangla needs a small translation layer, Bangla digits and a Bangla font. Do this early.
+
+## 3. Data sources
+
+### Use these
+
+| Need                   | Source                                                                                     | What was checked                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| East Zone timetable    | [BR East page](https://railway.gov.bd/pages/static-pages/691997bf933eb65569ddec51)         | Timetable 54, effective 10 March 2025. 8 scanned pages with no text layer, so it needs careful typing or OCR plus review             |
+| West Zone timetable    | [BR West page](https://railway.gov.bd/pages/static-pages/691997b8933eb65569dde71d)         | Same timetable. 15 pages with a text layer. Numbers and times extract, but Bangla letters come out broken                            |
+| Network map            | [BR network map, 2024](https://railway.gov.bd/pages/static-pages/691997b2933eb65569dde1f8) | Shows gauge, junctions, new lines and closed lines. Use it to check OSM                                                              |
+| Tracks and stations    | [Geofabrik Bangladesh](https://download.geofabrik.de/asia/bangladesh.html)                 | `bangladesh-latest.osm.pbf`, 340 MB, updated daily, ODbL                                                                             |
+| Changes and new trains | [Ministry of Railways](https://mor.gov.bd/) and BR notices                                 | Example: the [Dhaka–Pabna intercity](https://mor.gov.bd/pages/press-releases/6afefaae5d06f0834d9a739a) that started in November 2026 |
+| Base map               | [OpenFreeMap](https://openfreemap.org/)                                                    | Already used by the app                                                                                                              |
+| Borders                | OSM or [Natural Earth](https://www.naturalearthdata.com/)                                  | Replaces the Survey of India layer, which excludes commercial use                                                                    |
+| Terrain and imagery    | Copernicus Sentinel-2                                                                      | Same process as the current build, for new areas                                                                                     |
+| Photos                 | [Wikimedia Commons](https://commons.wikimedia.org/)                                        | Check the licence and credit for each photo                                                                                          |
+
+**What the two PDFs contain**
+
+- Intercity trains: number, name, weekly off-day, and arrival and departure at each listed stop.
+- East Zone: 58 current intercity trains, 60 commuter and mail services, 8 container trains, and a list of closed trains.
+- West Zone: about 170 numbered services across all types, from a rough extraction. It also has boards for Khulna, Rajshahi, Santahar, Parbatipur and Lalmonirhat.
+- **Gap:** most mail, commuter and local trains have only start and end times. Their middle stops need the printed Working Time Table, station boards or volunteers. Until then, mark their positions as rough.
+
+**The PDFs are not enough alone.** Timetable 54 is 21 months old. East Zone times [changed in August 2025](https://en.wikipedia.org/wiki/Probal_Express), trains have been added, and [others were suspended](https://www.thedailystar.net/news/bangladesh/news/locomotive-bet-falters-4299066) for lack of locomotives. Every service needs a "last verified" date and source.
+
+### Use only for cross-checking
+
+- [Wikipedia's train list](https://en.wikipedia.org/wiki/List_of_passenger_trains_in_Bangladesh): it cites the 2020 timetable.
+- [Trains, stations and coaches JSON](https://www.github.com/nishatrhythm/Bangladesh-Railway-Trains-Stations-Coaches-Classes-Info): Bangla and English names, reported as MIT. No schedules are described. Not opened or verified here.
+- [data.gov.bd routes](https://data.gov.bd/dataset/intercity-train-routes-bangladesh): a PDF last modified in 2017.
+
+### Avoid
+
+- **The e-ticket site and its private API.** Its [robots.txt](https://eticket.railway.gov.bd/robots.txt) disallows all automated access. Link to it for tickets.
+- Scraping other tracker apps.
+- Unofficial "e-ticket railway" sites as a source of facts. Several look official but are not.
+
+### Not running
+
+BR's [cross-border page](https://railway.gov.bd/pages/static-pages/691997c4933eb65569ddefc1) says Maitree, Bandhan and Mitali have been suspended since 18 July 2024. Talks were [reported in September 2026](https://dailypioneer.com/news/india-bangladesh-discuss-resuming-passenger-train-services). No confirmed restart was found. Keep them in the data as suspended.
+
+## 4. Live position: the hard part
+
+BR has a tracking system called TTMS. Passengers reach it by texting `TR <train number>` to 16318, for [about Tk 4 per SMS](https://www.banglalink.net/en/apps-and-services/vas/train-tracking). No public API was found. Whether the SMS service works reliably today was not tested.
+
+| Stage | Method                                                             | Label shown to users                |
+| ----- | ------------------------------------------------------------------ | ----------------------------------- |
+| A     | Timetable estimate                                                 | "Estimated from timetable"          |
+| B     | One tap: "It just arrived", "It just left" or "Not here yet"       | "Reported by passengers, 4 min ago" |
+| C     | "I'm on this train": GPS shared with consent while the app is open | "Live from passengers"              |
+| D     | The user texts 16318 and pastes the reply                          | "From BR SMS, 10:42"                |
+| E     | Official TTMS feed under a written agreement                       | "Bangladesh Railway"                |
+
+Rules for B, C and D:
+
+- Match GPS to the train's own route, direction and possible speed. Reject anything else.
+- Prefer two independent reports before moving a train for everyone.
+- Expire old reports and return to the timetable estimate.
+- Never show an estimate as GPS.
+
+A website cannot reliably collect GPS with the screen off. Stage C works in the browser only while the page is open. Background tracking needs an Android app.
+
+**Stages B to D need a small backend:** an endpoint to submit reports, a short-lived store, abuse limits and a public JSON file of current positions. Cloudflare Workers with D1 or Durable Objects fits, because the project already targets Cloudflare.
+
+**Official route:** write to the BR Director General and the Ministry of Railways. Ask for permission to reuse the timetable, the current Working Time Table and read-only TTMS data. A working demo makes this request stronger. A Right to Information request is a second option for the documents.
+
+## 5. Competitors and how to stand out
+
+Existing services include [RailMate](https://railmatebd.com/en/live), [TrainKothai](https://trainkothai.com/about), [TrainKothay](https://trainkothay.com/), [Rail Live BD](https://play.google.com/store/apps/details?id=com.gvwwebstudio.raillivebd) and [BD Train Tracker](https://play.google.com/store/apps/details?id=com.traintracker.bd). RailMate says its map uses the timetable and passenger reports, not GPS. TrainKothai uses passengers' GPS.
+
+Train tracking alone is not new, so compete on:
+
+1. A fast, smooth national map with trains on the real tracks.
+2. "Which train just passed me?" using Nearby.
+3. Clear labels for estimates, reports and GPS.
+4. Bangla first, light on data and usable on cheap phones.
+5. Rail Passport, stories and 3D rides, which are unusual here.
+
+**Name:** an app called [Train Tracker BD](https://play.google.com/store/apps/details?id=com.bdtraintracker.app) already uses the ID `com.bdtraintracker.app`. Choose a different public name from this repository's.
+
+## 6. Legal and trust checklist
+
+- [ ] Keep the MIT licence and Sarthak Aggarwal's copyright notice for the code.
+- [ ] Replace the TrainRadar name, logo, artwork, photos and 3D models, or get permission. The two bundled fonts can stay, under their own licence. See [NOTICE.md](../NOTICE.md).
+- [ ] Remove `trainradar.co.in` from links, metadata, share cards and QR codes.
+- [ ] Do not run `setup:map` for the new site. It downloads the Survey of India layer.
+- [ ] Credit OSM. Share adapted OSM rail data under ODbL.
+- [ ] Ask BR about reuse. No reuse licence was seen on the timetable pages.
+- [ ] State clearly: "Not affiliated with Bangladesh Railway."
+- [ ] Before collecting GPS, get local legal advice on the [Personal Data Protection Ordinance 2025](https://www.thedailystar.net/tech-startup/news/bangladeshs-personal-data-protection-ordinance-2025-key-takeaways-4015401). Ask for clear consent, keep no user identity, delete raw points quickly and allow an opt-out.
+
+## 7. Build phases
+
+### Phase 0: clean base
+
+Choose the name. Remove Indian data, photos, stories, branding and Loko. Hide 3D, Mystery Station and delay history behind switches. Replace the border layer. Set UTC+6, and centre the map near 90.3°E, 23.7°N.
+
+**Done when:** the app opens on Bangladesh, with no Indian content and passing tests.
+
+### Phase 1: data
+
+Create `data/bd/stations.csv`, `trains.csv`, `stops.csv` and `changes.csv`. Enter all intercity trains first, with every row checked twice. Match stations to OSM. Write the importer and feed the existing track matcher.
+
+Suggested columns:
+
+```text
+stations: code, name_en, name_bn, lat, lon, zone, gauge, status, source
+trains:   number, name_en, name_bn, type, off_day, from, to, status, verified_on, source
+stops:    number, seq, station_code, arrive, depart, day_offset, verified
+changes:  number, from_date, to_date, kind, details, source
+```
+
+Automatic checks: times move forward, midnight is handled, speeds are possible, each off-day is a valid weekday, and each train follows connected track of its own gauge.
+
+**Done when:** every running intercity train follows real tracks, and 20 sampled trains match the official times.
+
+### Phase 2: public launch (MVP)
+
+Map, train and station search in Bangla and English, station boards, Nearby, weekly off-days, Saved, sharing, an installable site, a link to official ticketing, and a "Report wrong time" button. Then add commuter, mail and local trains.
+
+**Done when:** it works well on a low-end Android phone and slow mobile data, and every train shows its source and last check.
+
+### Phase 3: passenger reports
+
+Build the backend and stages B and D, then C. Begin with one busy corridor, Dhaka–Chattogram, because reports are only useful when many people use the same trains. Start saving delay history.
+
+**Done when:** reported positions agree with observations on that corridor, and false reports are rejected.
+
+### Phase 4: Android app and history
+
+Wrap the web app with Capacitor. Add background GPS with consent, arrival alarms and an offline timetable. Bring back delay statistics using our own data.
+
+### Phase 5: the special features
+
+Rail Passport maps, Bangladeshi stories and Mystery Station. Then 3D rides: Padma Bridge, Jamuna Rail Bridge, Hardinge Bridge and the Cox's Bazar line. Dhaka Metro MRT Line 6 can be added as a frequency-based layer, because no public GTFS feed was found.
+
+## 8. Main risks
+
+| Risk                                    | Response                                                      |
+| --------------------------------------- | ------------------------------------------------------------- |
+| Timetable is out of date                | Dated changes file, user corrections, weekly check of notices |
+| Trains run late but the map looks exact | Strong "estimated" label and no false precision               |
+| Too few passengers report               | One corridor first, one-tap reports, station communities      |
+| BR refuses or ignores the data request  | Stages A to D work without BR                                 |
+| Scanned PDF errors                      | Double entry and automatic checks                             |
+| OSM is missing new lines                | Compare with BR's 2024 map and fix OSM directly               |
+
+BR's network is about [3,428 route-km](https://www.bssnews.net/js-session/375990), far smaller than India's. That makes a hand-checked timetable realistic, and it can be the project's main advantage.
+
+## 9. Decisions and tasks for the owner
+
+1. Public name and domain.
+2. Free community project or commercial product. This affects permissions and data licences.
+3. Text `TR 701` to 16318 from a Bangladeshi number, and record the reply, cost and delay.
+4. Get the newest printed Working Time Table from a station or BR office.
+5. Find two or three rail fans to check times.
+
+## 10. Known limits of this research
+
+- The OSM extract was not downloaded, because this environment's network blocks Geofabrik and Overpass. Track quality in Bangladesh is still unchecked.
+- PDF counts come from reading and rough extraction, not a finished import.
+- Competitor features come from their own pages. The apps were not tested.
