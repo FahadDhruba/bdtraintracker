@@ -63,7 +63,7 @@ The interface text is written directly in English in the components. Bangla need
 ### Avoid
 
 - **The e-ticket site and its private API.** Its [robots.txt](https://eticket.railway.gov.bd/robots.txt) disallows all automated access. Link to it for tickets.
-- Scraping other tracker apps.
+- Taking data from other trackers without their agreement. Ask first, see [section 5](#5-partners).
 - Unofficial "e-ticket railway" sites as a source of facts. Several look official but are not.
 
 ### Not running
@@ -95,19 +95,33 @@ A website cannot reliably collect GPS with the screen off. Stage C works in the 
 
 **Official route:** write to the BR Director General and the Ministry of Railways. Ask for permission to reuse the timetable, the current Working Time Table and read-only TTMS data. A working demo makes this request stronger. A Right to Information request is a second option for the documents.
 
-## 5. Competitors and how to stand out
+## 5. Partners
 
-Existing services include [RailMate](https://railmatebd.com/en/live), [TrainKothai](https://trainkothai.com/about), [TrainKothay](https://trainkothay.com/), [Rail Live BD](https://play.google.com/store/apps/details?id=com.gvwwebstudio.raillivebd) and [BD Train Tracker](https://play.google.com/store/apps/details?id=com.traintracker.bd). RailMate says its map uses the timetable and passenger reports, not GPS. TrainKothai uses passengers' GPS.
+RailMate, TrainKothai, TrainKothay, Rail Live BD and BD Train Tracker are fellow projects helping the same passengers. Aim to share data with them. Their published terms were checked on 27 December 2026.
 
-Train tracking alone is not new, so compete on:
+| Project                                                                                                                                                                          | What it says about its data                                                                                                                                                                | What to do                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| [TrainKothay](https://trainkothay.com/llms.txt)                                                                                                                                  | Publishes machine-readable [trains](https://trainkothay.com/data/trains.json) and [stations](https://trainkothay.com/data/stations.json), "open for grounding". No reuse licence is stated | Use privately to cross-check our data. Ask before republishing it |
+| [TrainKothai](https://trainkothai.com/terms)                                                                                                                                     | No redistribution or commercial use without written permission. Links and short credited quotes are fine                                                                                   | Ask                                                               |
+| [RailMate](https://railmatebd.com/en/terms)                                                                                                                                      | No scraping or automated access. Personal, non-commercial use only                                                                                                                         | Ask                                                               |
+| [Rail Live BD](https://play.google.com/store/apps/details?id=com.gvwwebstudio.raillivebd), [BD Train Tracker](https://play.google.com/store/apps/details?id=com.traintracker.bd) | No data terms found on their store pages                                                                                                                                                   | Ask                                                               |
 
-1. A fast, smooth national map with trains on the real tracks.
-2. "Which train just passed me?" using Nearby.
-3. Clear labels for estimates, reports and GPS.
-4. Bangla first, light on data and usable on cheap phones.
-5. Rail Passport, stories and 3D rides, which are unusual here.
+The TrainKothay files held 332 trains and 505 stations. Trains have Bangla names, off-days, start and end times, distance and average delay. Stations have codes and coordinates. The files give a stop count but no stop times, and their live file is an empty build-time snapshot, not a feed.
 
-**Name:** an app called [Train Tracker BD](https://play.google.com/store/apps/details?id=com.bdtraintracker.app) already uses the ID `com.bdtraintracker.app`. Choose a different public name from this repository's.
+**Proposal: a shared open rail feed.** Too few reports is everyone's problem, and splitting passengers between apps makes it worse. Each project can publish the latest position of each train and read the others':
+
+```text
+train_number, origin_date, lat, lon, observed_at, method, reports, source
+```
+
+- `method` is `gps`, `passenger_report` or `sms`. Do not share timetable estimates as observations.
+- Share train positions only, never a passenger's identity or raw GPS trail. Passengers must have agreed to this sharing.
+- Show the source's name and link beside its data.
+- Agree on a licence, a refresh rate and how to leave.
+
+We can offer our reports, a corrected timetable, matched track geometry and our open-source map in return. Without partners the app still works using sections 3 and 4.
+
+**What this project adds:** a national map with trains on the real tracks, Nearby for "which train just passed me?", clear labels for estimates and reports, Rail Passport, stories and 3D rides.
 
 ## 6. Legal and trust checklist
 
@@ -185,9 +199,10 @@ BR's network is about [3,428 route-km](https://www.bssnews.net/js-session/375990
 3. Text `TR 701` to 16318 from a Bangladeshi number, and record the reply, cost and delay.
 4. Get the newest printed Working Time Table from a station or BR office.
 5. Find two or three rail fans to check times.
+6. Contact the partner projects, starting with TrainKothay.
 
 ## 10. Known limits of this research
 
 - The OSM extract was not downloaded, because this environment's network blocks Geofabrik and Overpass. Track quality in Bangladesh is still unchecked.
 - PDF counts come from reading and rough extraction, not a finished import.
-- Competitor features come from their own pages. The apps were not tested.
+- Partner features and terms come from their own pages. The apps were not tested.
