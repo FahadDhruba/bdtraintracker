@@ -201,7 +201,7 @@ const streets: LayerSpecification[] = [
     filter: [
       'all',
       ['==', 'class', 'country'],
-      ['!in', 'iso_a2', 'IN', 'CN', 'PK', 'BD', 'NP', 'MM', 'AF', 'BT', 'LK'],
+      ['!in', 'iso_a2', 'IN', 'CN', 'BD', 'NP', 'MM', 'BT'],
     ],
     layout: {
       'text-field': ['upcase', text],
@@ -228,41 +228,49 @@ const boundaries: LayerSpecification[] = [
       'line-opacity': 0.74,
     },
   },
-  ...['world', 'india'].flatMap((source): LayerSpecification[] => {
-    const india = source === 'india'
+  ...(
+    [
+      ['world', 'world'],
+      ['country', 'edge'],
+    ] as const
+  ).flatMap(([id, source]): LayerSpecification[] => {
+    const home = id === 'country'
     return [
       {
-        id: source + '-casing',
+        id: id + '-casing',
         type: 'line',
         source,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
           'line-color': '#ffffff',
           'line-opacity': 0.93,
-          'line-width': zoom(1, 1.6, 4, india ? 3.7 : 2.6, 9, 6, 15, 9, 18, 11),
+          'line-width': zoom(1, 1.6, 4, home ? 3.7 : 2.6, 9, 6, 15, 9, 18, 11),
         },
       },
       {
-        id: source + '-outline',
+        id: id + '-outline',
         type: 'line',
         source,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': india ? '#776696' : '#877590',
-          'line-width': zoom(1, 0.8, 4, india ? 1.7 : 1.2, 9, 3, 15, 4.5, 18, 5.5),
+          'line-color': home ? '#776696' : '#877590',
+          'line-width': zoom(1, 0.8, 4, home ? 1.7 : 1.2, 9, 3, 15, 4.5, 18, 5.5),
         },
       },
     ]
   }),
 ]
+const empty = { type: 'FeatureCollection' as const, features: [] }
 export const style: StyleSpecification = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
   sources: {
-    land: { type: 'geojson', data: '/data/land.geojson', maxzoom: 5 },
-    india: { type: 'geojson', data: '/data/india.geojson', maxzoom: 15, tolerance: 0.25 },
-    world: { type: 'geojson', data: '/data/borders.geojson', maxzoom: 12 },
-    states: { type: 'geojson', data: '/data/states.geojson', maxzoom: 11 },
+    // palette.ts fills these from overview.json, then boundaries.bin.
+    land: { type: 'geojson', data: empty, maxzoom: 10 },
+    country: { type: 'geojson', data: empty, maxzoom: 15, tolerance: 0.25 },
+    edge: { type: 'geojson', data: empty, maxzoom: 15, tolerance: 0.25 },
+    world: { type: 'geojson', data: empty, maxzoom: 12 },
+    states: { type: 'geojson', data: empty, maxzoom: 11 },
     osm: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
     elevation: {
       type: 'raster-dem',
@@ -275,7 +283,7 @@ export const style: StyleSpecification = {
   layers: [
     { id: 'sea', type: 'background', paint: { 'background-color': '#acdaf6' } },
     { id: 'fallback', type: 'fill', source: 'land', paint: { 'fill-color': '#f6f4e9' } },
-    { id: 'india-base', type: 'fill', source: 'india', paint: { 'fill-color': '#f6f4e9' } },
+    { id: 'country-base', type: 'fill', source: 'country', paint: { 'fill-color': '#f6f4e9' } },
     {
       id: 'paper',
       type: 'background',
@@ -347,61 +355,34 @@ export const style: StyleSpecification = {
 }
 type Label = [number, number, string, number?]
 export const labels: Label[] = [
-  [77.2, 28.62, 'New Delhi'],
-  [72.88, 19.08, 'Mumbai'],
-  [88.4, 22.57, 'Kolkata'],
-  [77.59, 12.97, 'Bengaluru'],
-  [80.27, 13.08, 'Chennai'],
-  [78.49, 17.39, 'Hyderabad'],
-  [72.57, 23.03, 'Ahmedabad'],
-  [75.8, 26.92, 'Jaipur'],
-  [80.95, 26.85, 'Lucknow'],
-  [85.14, 25.6, 'Patna'],
-  [76.26, 9.94, 'Kochi'],
+  [90.4, 23.77, 'Dhaka'],
+  [91.8, 22.35, 'Chattogram'],
+  [89.55, 22.82, 'Khulna'],
+  [88.6, 24.37, 'Rajshahi'],
+  [91.87, 24.9, 'Sylhet'],
+  [90.36, 22.7, 'Barishal'],
+  [89.25, 25.75, 'Rangpur'],
+  [90.41, 24.75, 'Mymensingh'],
+  [91.98, 21.44, "Cox's Bazar"],
+  [91.18, 23.46, 'Cumilla', 5.4],
+  [89.37, 24.85, 'Bogura', 5.4],
+  [89.21, 23.17, 'Jashore', 5.4],
+  [88.36, 22.57, 'Kolkata'],
   [91.74, 26.14, 'Guwahati'],
-  [77.4, 23.26, 'Bhopal'],
-  [79.08, 21.15, 'Nagpur'],
-  [74.8, 34.08, 'Srinagar'],
-  [74.85, 31.63, 'Amritsar'],
-  [73.85, 18.52, 'Pune'],
-  [85.83, 20.3, 'Bhubaneswar'],
-  [83.3, 17.7, 'Visakhapatnam'],
-  [73.82, 15.49, 'Goa'],
-  [76.8, 30.74, 'Chandigarh'],
-  [75.85, 22.72, 'Indore', 4.6],
-  [83, 25.32, 'Varanasi', 4.6],
-  [81.63, 21.25, 'Raipur', 4.6],
-  [85.31, 23.34, 'Ranchi', 4.6],
-  [73, 26.3, 'Jodhpur', 4.6],
-  [72.83, 21.2, 'Surat', 4.8],
-  [76.95, 11.01, 'Coimbatore', 5],
-  [78.12, 9.93, 'Madurai', 4.8],
-  [88.4, 26.7, 'Siliguri', 4.6],
-  [76.6, 12.3, 'Mysuru', 5.4],
-  [74.86, 12.9, 'Mangaluru', 4.9],
-  [78.17, 26.21, 'Gwalior', 5],
-  [78.03, 27.18, 'Agra', 5],
-  [79.86, 6.93, 'Colombo'],
-  [67.01, 24.86, 'Karachi'],
-  [90.4, 23.81, 'Dhaka'],
+  [91.28, 23.83, 'Agartala', 5.2],
+  [88.4, 26.7, 'Siliguri', 5.2],
+  [85.14, 25.6, 'Patna'],
   [85.32, 27.7, 'Kathmandu'],
-  [73.05, 33.72, 'Islamabad'],
+  [89.64, 27.47, 'Thimphu'],
+  [96.08, 21.95, 'Mandalay'],
   [96.15, 16.85, 'Yangon'],
-  [74.33, 31.52, 'Lahore', 5],
-  [69.2, 34.53, 'Kabul'],
-  [100.52, 13.75, 'Bangkok'],
 ]
 export const regions: Label[] = [
-  [79.1, 23.7, 'INDIA'],
-  [90.45, 24.5, 'BANGLADESH'],
-  [64.7, 17, 'Arabian Sea', 1],
-  [89.3, 14.5, 'Bay of Bengal', 1],
-  [80.7, 7.35, 'SRI LANKA'],
-  [69, 29, 'PAKISTAN'],
-  [86.8, 29.1, 'NEPAL'],
-  [96.7, 21, 'MYANMAR'],
-  [92, 33.6, 'CHINA'],
-  [62.5, 33.8, 'AFGHANISTAN'],
+  [90.2, 24.25, 'BANGLADESH'],
+  [87.1, 23.85, 'INDIA'],
+  [93.4, 24.3, 'INDIA'],
+  [94.4, 21.6, 'MYANMAR'],
+  [86.8, 27.2, 'NEPAL'],
   [90.4, 27.4, 'BHUTAN'],
-  [80, 2, 'Indian Ocean', 1],
+  [90.1, 21.1, 'Bay of Bengal', 1],
 ]

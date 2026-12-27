@@ -1,12 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { read } from './data.mjs'
 import { phoneOverview, sheetInset } from '../src/core/framing.ts'
-const boundary = JSON.parse(
-  readFileSync(new URL('../public/data/india.geojson', import.meta.url)),
-).coordinates.flat(2)
+
+// Each ring holds differences between points in ten-thousandths of a degree.
+function points(geometry) {
+  const all = []
+  for (const rings of geometry.coordinates)
+    for (const ring of rings) {
+      let x = 0,
+        y = 0
+      for (let i = 0; i < ring.length; i += 2)
+        all.push([(x += ring[i]) / 1e4, (y += ring[i + 1]) / 1e4])
+    }
+  return all
+}
+const boundary = points(read('boundaries').country)
 const ordinate = (y) => (Math.asinh(Math.tan((y * Math.PI) / 180)) * 180) / Math.PI
-test('phone framing fits the complete India outline above the sheet and brings the train map closer', () => {
+
+test('phone framing fits the whole outline of Bangladesh above the sheet', () => {
+  assert(boundary.length > 1000)
   for (const [w, h, top] of [
     [320, 568, 0],
     [375, 667, 0],
@@ -20,12 +33,16 @@ test('phone framing fits the complete India outline above the sheet and brings t
     const area = h - 56 - top - 14 - sheetInset(h, 'half')
     const { zoom, center } = phoneOverview(w, area)
     const scale = (512 * 2 ** zoom) / 360
-    assert(scale > Math.min((w - 14) / 32.5, (area - 20) / 34.1) * 1.04)
-    if (w === 390) assert(scale > 12.6 && scale < 12.8)
+    let width = 0,
+      height = 0
     for (const [lon, lat] of boundary) {
-      assert(Math.abs(lon - center[0]) * scale <= w / 2 - 7.99)
-      assert(Math.abs(ordinate(lat) - ordinate(center[1])) * scale <= area / 2 - 4.99)
+      const x = Math.abs(lon - center[0]) * scale,
+        y = Math.abs(ordinate(lat) - ordinate(center[1])) * scale
+      assert(x <= w / 2 - 7.9 && y <= area / 2 - 4.9)
+      width = Math.max(width, x / (w / 2))
+      height = Math.max(height, y / (area / 2))
     }
+    assert(Math.max(width, height) > 0.93, 'the map should fill the space')
   }
 })
 

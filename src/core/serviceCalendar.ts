@@ -1,48 +1,21 @@
 import { numbered, type Train } from './catalog.ts'
 import { enabled, runId, type Fix, type Fixes } from './motion.ts'
 import { limitRoute, type Bulletin } from './serviceChanges.ts'
-import { DAY, MIN, start, today, weekday } from './time.ts'
+import { MIN, start, today, weekday } from './time.ts'
 
-// Date-limited reductions to the regular timetable. These are departure
-// dates at the origin in IST. See docs/accuracy.md for sources and scope.
+// Date-limited reductions to the regular timetable, such as trains withdrawn
+// for a holiday. Dates are departures from the origin in Bangladesh time.
 type Boundary = { side: 'first' | 'last'; code: string }
-function reduction(
-  number: string,
-  from: string,
-  to: string,
-  first: string,
-  last: string,
-  days: number[],
-  boundary?: Boundary,
-) {
-  return {
-    number,
-    from,
-    to,
-    first: Date.parse(first) / DAY,
-    last: Date.parse(last) / DAY,
-    days,
-    boundary,
-  }
+export type Reduction = {
+  number: string
+  from: string
+  to: string
+  first: number
+  last: number
+  days: number[]
+  boundary?: Boundary
 }
-// The arrival leg changed one day before the return working.
-const inbound = { side: 'last', code: 'SGUJ' } as const
-const outbound = { side: 'first', code: 'SGUJ' } as const
-const daily = [0, 1, 2, 3, 4, 5, 6]
-const reductions = [
-  reduction('15463', 'BLGT', 'HDB', '2026-12-17', '2026-12-22', daily, inbound),
-  reduction('15468', 'BXT', 'HDB', '2026-12-17', '2026-12-22', daily, inbound),
-  reduction('15464', 'HDB', 'BLGT', '2026-12-18', '2026-12-22', daily, outbound),
-  reduction('15467', 'HDB', 'BXT', '2026-12-18', '2026-12-22', daily, outbound),
-  reduction('15079', 'PPTA', 'GKP', '2026-12-16', '2027-02-14', [0, 1, 3, 5]),
-  reduction('15080', 'GKP', 'PPTA', '2026-12-16', '2027-02-14', [0, 1, 3, 5]),
-  reduction('15033', 'PPTA', 'LJN', '2026-12-15', '2027-02-10', [1, 2, 3]),
-  reduction('15034', 'LJN', 'PPTA', '2026-12-15', '2027-02-10', [1, 2, 3]),
-  reduction('15074', 'TPU', 'SGRL', '2026-12-16', '2027-02-10', [3]),
-  reduction('15073', 'SGRL', 'TPU', '2026-12-17', '2027-02-11', [4]),
-  reduction('15076', 'TPU', 'SKTN', '2026-12-15', '2027-02-13', [2, 6]),
-  reduction('15075', 'SKTN', 'TPU', '2026-12-16', '2027-02-14', [0, 3]),
-]
+const reductions: Reduction[] = []
 
 function plannedSection(t: Train, fix: Fix, boundary: Boundary) {
   const i = t.stops.findIndex(([code]) => code === boundary.code)
@@ -71,10 +44,15 @@ function plannedSection(t: Train, fix: Fix, boundary: Boundary) {
 
 // Apply this last, only on the live map. Never infer a cancellation from
 // missing observations, reuse yesterday's notice or mask a reinstatement.
-export function applyServiceCalendar(fixes: Fixes, feed: Bulletin | undefined, now: number): Fixes {
+export function applyServiceCalendar(
+  fixes: Fixes,
+  feed: Bulletin | undefined,
+  now: number,
+  plans = reductions,
+): Fixes {
   const base = today(now)
   let result = fixes
-  for (const plan of reductions) {
+  for (const plan of plans) {
     if (plan.last < base - 2 || plan.first > base + 8) continue
     const t = numbered.get(plan.number)
     if (!t || t.external || t.stops[0][0] !== plan.from || t.stops.at(-1)![0] !== plan.to) continue

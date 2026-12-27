@@ -1,31 +1,51 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { load } from './data.mjs'
-import { numbered, point } from '../src/core/catalog.ts'
+import { read } from './data.mjs'
+import { installNetwork, numbered, point } from '../src/core/catalog.ts'
 import { stationEvents } from '../src/core/board.ts'
 import { readBoard, readReport } from '../src/core/reports.ts'
+import { features } from '../src/core/features.ts'
 import { MIN, start, today, clock } from '../src/core/time.ts'
 import { active, nextStopIndex, passingMinute, run, runId, traverse } from '../src/core/motion.ts'
 import { between, board, nearestStations, passages } from '../src/core/explore.ts'
-import { route } from '../src/core/geometry.ts'
+import { installRails, nearestOn, route } from '../src/core/geometry.ts'
 
-load()
-const day = today(Date.parse('2026-12-15'))
+const network = read('services')
+// No current train calls twice at one station, so add a made-up shuttle.
+network.trains.push([
+  '99',
+  'Test Shuttle',
+  'IC',
+  127,
+  [
+    ['DHA', 600, 600],
+    ['JDP', 640, 650],
+    ['TNG', 710, 730],
+    ['JDP', 790, 800],
+    ['DHA', 840, 840],
+  ],
+  [],
+])
+installNetwork(network)
+installRails(read('alignments'))
+// The app has no report source yet. These rules apply once it has one.
+features.reports = true
+const day = today(Date.parse('2026-12-16'))
 const at = (m) => start(day) + m * MIN
 const iso = (ms) => new Date(ms).toISOString()
-const train = numbered.get('66586')
+const train = numbered.get('717')
 const id = runId(train, day)
 const t0 = train.stops[0][2]
-const target = numbered.get('66560')
+const target = numbered.get('701')
 const due = target.stops.at(-1)[1]
 const baseTime = at(due - 35)
 
 function boardRow(overrides = {}) {
   return {
     number: target.num,
-    from_stop: { stn_code: 'SBC', platform: '4', arr_time: due, delay: '01:41' },
+    from_stop: { stn_code: 'DHA', platform: '4', arr_time: due, delay: '01:41' },
     live_data: {
-      startDate: '15 Dec 2026',
+      startDate: '16 Dec 2026',
       scheduled_arrival: iso(at(due)),
       last_update_isodate: iso(baseTime),
       delay_in_arrival: '01:41',
@@ -35,12 +55,12 @@ function boardRow(overrides = {}) {
   }
 }
 function line(rows, ts = baseTime, fixes = {}) {
-  return stationEvents('SBC', ts, fixes, 'arrive', rows).find((e) => e.num === target.num)
+  return stationEvents('DHA', ts, fixes, 'arrive', rows).find((e) => e.num === target.num)
 }
 function sample(minute = t0 + 3) {
   return {
     train_number: train.num,
-    start_date: '2026-12-15',
+    start_date: '2026-12-16',
     lastUpdateIsoDate: iso(at(minute)),
     curStn: train.stops[0][0],
     days_schedule: train.stops.map(([code, arr, dep], i) => ({
@@ -58,14 +78,14 @@ test('an unmatched, expired or undated board row cannot move a train or confirm 
     { last_update_isodate: iso(baseTime - 46 * MIN) },
     { last_update_isodate: iso(baseTime + 3 * MIN) },
     { last_update_isodate: undefined },
-    { last_update_isodate: '2026-12-15T19:55:00' },
-    { startDate: '14 Dec 2026' },
+    { last_update_isodate: '2026-12-16T19:55:00' },
+    { startDate: '15 Dec 2026' },
     { startDate: undefined },
     { scheduled_arrival: iso(at(due + 11)) },
   ]) {
     const reports = readBoard(
       [boardRow({ ...bad, platform: '9', cancelled: true })],
-      'SBC',
+      'DHA',
       baseTime,
     )
     const row = line(reports)
@@ -76,7 +96,7 @@ test('an unmatched, expired or undated board row cannot move a train or confirm 
   }
   const cached = readBoard(
     [boardRow({ last_update_isodate: iso(baseTime - 44 * MIN) })],
-    'SBC',
+    'DHA',
     baseTime,
   )
   assert.equal(line(cached).delay, 101)
@@ -86,11 +106,11 @@ test('an unmatched, expired or undated board row cannot move a train or confirm 
 
 test('only dated station events at or before the update earn a check mark', () => {
   const ts = at(due + 5)
-  const actArr = clock(at(due + 2)) + ', 15 Dec'
+  const actArr = clock(at(due + 2)) + ', 16 Dec'
   const report = (fields) =>
-    readBoard([boardRow({ last_update_isodate: iso(ts), ...fields })], 'SBC', ts)
+    readBoard([boardRow({ last_update_isodate: iso(ts), ...fields })], 'DHA', ts)
   for (const fields of [
-    { actArr: clock(at(due + 6)) + ', 15 Dec' },
+    { actArr: clock(at(due + 6)) + ', 16 Dec' },
     { actArr, last_update_isodate: iso(at(due + 1)) },
     { actArr, source: 'eta' },
     { actArr, eta: true },
@@ -122,11 +142,11 @@ test('a train observation wins over a newer forecast but not a newer observation
         [
           boardRow({
             last_update_isodate: iso(ts),
-            actArr: clock(at(due + 3)) + ', 15 Dec',
+            actArr: clock(at(due + 3)) + ', 16 Dec',
             arrived,
           }),
         ],
-        'SBC',
+        'DHA',
         ts,
       ),
       ts,
@@ -160,17 +180,17 @@ test('earlier missing stops cannot move a confirmed arrival or departure', () =>
 
 test('a new service needs a matching station clock and a valid origin date', () => {
   const known = boardRow()
-  const extra = { ...known, number: '00000', from_code: 'ATP', to_code: 'SBC' }
-  const check = (row) => readBoard([row], 'SBC', baseTime)
-  assert.throws(() => check({ ...extra, from_stop: { stn_code: 'SBC' } }))
+  const extra = { ...known, number: '9999', from_code: 'CTG', to_code: 'DHA' }
+  const check = (row) => readBoard([row], 'DHA', baseTime)
+  assert.throws(() => check({ ...extra, from_stop: { stn_code: 'DHA' } }))
   assert.throws(() =>
     check({ ...extra, live_data: { ...known.live_data, startDate: '31 Nov 2026' } }),
   )
   const good = check(extra)
-  assert(stationEvents('SBC', baseTime, {}, 'all', good).some((e) => e.extra && e.num === '00000'))
+  assert(stationEvents('DHA', baseTime, {}, 'all', good).some((e) => e.extra && e.num === '9999'))
   assert(
-    !stationEvents('SBC', baseTime + 46 * MIN, {}, 'all', good).some(
-      (e) => e.extra && e.num === '00000',
+    !stationEvents('DHA', baseTime + 46 * MIN, {}, 'all', good).some(
+      (e) => e.extra && e.num === '9999',
     ),
   )
 })
@@ -180,16 +200,12 @@ test('future flags, out-of-order clocks and unlocated stations cannot confirm mo
   const read = (raw) => readReport(raw, train, day, ts)
   const raw = sample()
   for (const bad of [
-    { lastUpdateIsoDate: '2026-12-15T17:43:00' },
+    { lastUpdateIsoDate: '2026-12-16T17:43:00' },
     { curStn: 'MADEUP', days_schedule: [...raw.days_schedule, { station_code: 'MADEUP' }] },
     { curStn: undefined, days_schedule: [{}, ...raw.days_schedule] },
     {
-      curStn: 'NDLS',
-      days_schedule: [
-        raw.days_schedule[0],
-        { station_code: 'NDLS' },
-        ...raw.days_schedule.slice(1),
-      ],
+      curStn: 'KHL',
+      days_schedule: [raw.days_schedule[0], { station_code: 'KHL' }, ...raw.days_schedule.slice(1)],
     },
   ])
     assert.throws(() => read({ ...raw, ...bad }))
@@ -224,8 +240,8 @@ test('a skipped station is not a halt, a confirmed event or the next destination
   const step = traverse(train, 1, minute, line.total, fix.times, fix.anchor, fix.calls)
   assert(Math.abs(step.d - line.total * 0.4) < 0.002)
   const fixes = { [id]: fix }
-  assert(!board('AEK', at(cross), fixes).some((v) => v.id === id))
-  const next = between('HSRA', 'AEK', at(t0 - 1), fixes).find((v) => v.t === train)
+  assert(!board('DAP', at(cross), fixes).some((v) => v.id === id))
+  const next = between('DHA', 'DAP', at(t0 - 1), fixes).find((v) => v.t === train)
   assert(next && next.day > day)
 })
 
@@ -244,31 +260,35 @@ test('a late departure and a missing next call do not squeeze a section into a f
 })
 
 test('a later intermediate report takes precedence over the previous departure', () => {
-  const t = numbered.get('20608')
-  const now = at(1032)
+  // Tangail lies on the long section between Dhaka Airport and Natore.
+  const t = numbered.get('793')
+  const leg = route(t).legs[1]
+  const booked = passingMinute(t, 1, nearestOn(leg, point('TNG')).at, t.times)
+  const passed = Math.round(booked) + 24
+  const now = at(passed + 8)
   const seconds = (minute) => at(minute) / 1000
   const raw = {
     train_number: t.num,
-    start_date: '2026-12-15',
+    start_date: '2026-12-16',
     lastUpdateIsoDate: iso(now),
-    curStn: 'MPI',
+    curStn: 'TNG',
     days_schedule: [
-      { station_code: 'MYS' },
-      { station_code: 'SBC', actual_departure_tm: seconds(900) },
+      { station_code: 'DHA' },
+      { station_code: 'DAP', actual_departure_tm: seconds(t.stops[1][2] + 2) },
       {
-        station_code: 'MPI',
+        station_code: 'TNG',
         stops: false,
-        sch_departure_tm: seconds(1000),
-        actual_departure_tm: seconds(1024),
+        sch_departure_tm: seconds(passed - 24),
+        actual_departure_tm: seconds(passed),
       },
-      { station_code: 'KPD', sch_arrival_tm: seconds(1053) },
-      { station_code: 'MAS' },
+      { station_code: 'NTR', sch_arrival_tm: seconds(t.stops[2][1]) },
+      { station_code: 'PCG' },
     ],
   }
   const fix = readReport(raw, t, day, now)
   assert.equal(fix.delay, 24)
-  assert.equal(fix.anchor?.minute, 1024)
-  assert.equal(fix.times[4], 1053 + 24)
+  assert.equal(fix.anchor?.minute, passed)
+  assert.equal(fix.times[4], t.stops[2][1] + 24)
   const estimated = readReport({ ...raw, eta: true }, t, day, now)
   assert.equal(estimated.delay, undefined)
   assert.equal(estimated.anchor, undefined)
@@ -286,13 +306,13 @@ test('an explicit cancellation stays with its own departure date', () => {
   )
   assert(active(ts, {}).some((r) => r.id === id))
   assert(!active(ts, { [id]: fix }).some((r) => r.id === id))
-  assert(!passages(point('HSRA'), 5, ts, { [id]: fix }).some((v) => v.id === id))
+  assert(!passages(point('DHA'), 5, ts, { [id]: fix }).some((v) => v.id === id))
   assert.equal(run(train, day, ts, fix).phase, 'cancelled')
 })
 
-test('two visits to Bengaluru Cantt on the same 11013 run remain distinct', () => {
-  const t = numbered.get('11013')
-  const code = 'BNC'
+test('two visits to one station on the same run remain distinct', () => {
+  const t = numbered.get('99')
+  const code = 'JDP'
   const [first, second] = t.stops.flatMap(([station], i) => (station === code ? [i] : []))
   const rows = t.stops.map(([station_code, , d], i) => ({
     station_code,
@@ -300,7 +320,7 @@ test('two visits to Bengaluru Cantt on the same 11013 run remain distinct', () =
     ...(i <= second ? { actual_departure_tm: at(d + 3) / 1000, departed: true } : {}),
   }))
   const report = {
-    start_date: '2026-12-15',
+    start_date: '2026-12-16',
     train_number: t.num,
     curStn: code,
     days_schedule: rows,
@@ -310,7 +330,7 @@ test('two visits to Bengaluru Cantt on the same 11013 run remain distinct', () =
   assert(fix.calls[second].departed)
   assert.equal(run(t, day, time, fix).index, second)
   const betweenVisits = at(t.times[2 * first + 1] + 1)
-  const next = between(code, 'HSRA', betweenVisits, {}).find((v) => v.t === t)
+  const next = between(code, 'DHA', betweenVisits, {}).find((v) => v.t === t)
   assert.equal(next.day, day)
   assert.equal(next.index, second)
   const checkTime = at(t.stops[first][1] - 5)
@@ -318,7 +338,7 @@ test('two visits to Bengaluru Cantt on the same 11013 run remain distinct', () =
     number: t.num,
     from_stop: { stn_code: code },
     live_data: {
-      startDate: '15 Dec 2026',
+      startDate: '16 Dec 2026',
       last_update_isodate: iso(checkTime),
       scheduled_arrival: iso(at(t.stops[i][1])),
       platform: String(j + 1),
@@ -337,8 +357,8 @@ test('two visits to Bengaluru Cantt on the same 11013 run remain distinct', () =
 })
 
 test('nearest stations and date-specific runs survive the fast map path', () => {
-  assert.deepEqual(nearestStations(point('SBC'), 0), [])
-  assert.deepEqual(nearestStations(point('SBC'), 3), nearestStations(point('SBC'), 10).slice(0, 3))
+  assert.deepEqual(nearestStations(point('DHA'), 0), [])
+  assert.deepEqual(nearestStations(point('DHA'), 3), nearestStations(point('DHA'), 10).slice(0, 3))
   const now = t0 + 100
   const ts = at(now)
   const fix = readReport(sample(now), train, day, ts)

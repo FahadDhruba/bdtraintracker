@@ -3,7 +3,7 @@ import type { Adventure } from './rides.ts'
 import { distanceCovered, type Run } from './motion.ts'
 import { DAY, dayString } from './time.ts'
 
-// Dated train links use the origin's calendar in India. Never roll an
+// Dated train links use the origin's calendar in Bangladesh. Never roll an
 // impossible date forward or silently open another departure.
 export function readJourneyDay(iso: string, today: number) {
   if (!/^\d{4}-\d\d-\d\d$/.test(iso)) return

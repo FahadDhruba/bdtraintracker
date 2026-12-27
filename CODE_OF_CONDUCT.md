@@ -1,11 +1,12 @@
 # Community guidelines
 
-TrainRadar welcomes passengers, trainspotters, local historians, designers and developers. People should be able to contribute in good faith without being harassed or singled out.
+Passengers, rail fans, designers and developers are all welcome.
 
-- Explain a railway term, translation or code decision when someone asks. Disagree with evidence and leave room for correction.
-- Respect the people in photographs, trip reports and screenshots. Never post someone’s travel plans, precise personal location, ticket records or private contact details.
-- Keep discussions about routes, boundaries and place names focused on sources and the product. Personal attacks, discrimination, harassment, threats, spam and sexualised remarks are unacceptable.
+- Explain a railway term, translation or code decision when someone asks. Disagree with evidence.
+- Never post someone's travel plans, exact location, ticket or private contact details.
+- Keep discussions of routes, borders and place names about sources and the map.
+- Personal attacks, discrimination, harassment, threats and spam are not accepted.
 
-To report a problem, ask the [maintainer](https://x.com/_sarthak4) for a private conversation. Share sensitive evidence only through an agreed private channel. For software vulnerabilities, follow [SECURITY.md](SECURITY.md).
+To report a problem, ask a maintainer of this repository for a private conversation. For software security problems, follow [SECURITY.md](SECURITY.md).
 
-The maintainer can remove material, close a discussion or restrict participation to protect contributors. Reports should be handled privately and shared only with people who need to address them.
+Maintainers can remove content, close a discussion or block someone to protect others. They handle reports privately.

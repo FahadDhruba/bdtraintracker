@@ -23,10 +23,10 @@ export function overview(key: keyof typeof borders): MultiPolygon | MultiLineStr
   const parts = borders[key].map((row) => {
     const line: number[][] = []
     for (let i = 0; i < row.length; i += 2)
-      line.push([row[i] / 100 + 80, latitude(row[i + 1] / 100 + 24)])
+      line.push([row[i] / 1000 + 90, latitude(row[i + 1] / 1000 + 24)])
     return line
   })
-  if (key === 'land' || key === 'india')
+  if (key === 'land' || key === 'country')
     return { type: 'MultiPolygon', coordinates: parts.filter((p) => p.length >= 4).map((p) => [p]) }
   return { type: 'MultiLineString', coordinates: parts }
 }
@@ -44,15 +44,15 @@ export function atlas(
   c.save()
   c.fillStyle = dark ? '#0b233b' : '#acdaf6'
   c.fillRect(0, 0, w, h)
-  const ref = project([80, latitude(24)])
+  const ref = project([90, latitude(24)])
   c.translate(ref.x, ref.y)
   c.rotate(-angle * unit)
-  const ratio = (512 * 2 ** zoom) / 36000
+  const ratio = (512 * 2 ** zoom) / 360000
   c.scale(ratio, -ratio)
   c.fillStyle = dark ? '#283645' : '#f6f5ed'
   c.fill(shape('land'))
   c.fillStyle = dark ? '#203949' : '#f8f8f4'
-  c.fill(shape('india'))
+  c.fill(shape('country'))
   c.strokeStyle = dark ? '#837ba2' : '#9c94a5'
   c.lineWidth = 0.85 / ratio
   c.stroke(shape('borders'))
@@ -62,7 +62,7 @@ export function atlas(
   c.setLineDash([])
   c.strokeStyle = dark ? '#bcaddf' : '#776696'
   c.lineWidth = clamp(zoom * 0.4, 1.3, 3) / ratio
-  c.stroke(shape('india'))
+  c.stroke(shape('edge'))
   c.restore()
 }
 
@@ -184,7 +184,7 @@ export function flatMap(
             ) * 360,
           ) / 512,
         ),
-        1.5,
+        4,
         12,
       )
     }
@@ -231,7 +231,7 @@ export function flatMap(
     else a.dismiss()
   }
   const zoomBy = (d: number) => {
-    zoom = clamp(zoom + d, 1.8, 14)
+    zoom = clamp(zoom + d, 4, 14)
     draw()
   }
   const wheel = (e: WheelEvent) => {

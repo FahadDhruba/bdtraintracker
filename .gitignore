@@ -33,28 +33,11 @@ playwright-report/
 *.key
 *.tfstate*
 
-# Generated scenes store the artist's home folder. Commit the generators.
-*.blend
-*.blend[0-9]*
-
 # Private drafts, media exports and one-off launch tools
 /docs/launch/
 /docs/*.zip
 /scripts/launch-*.mjs
 /release/
 
-# The Survey of India overlay is installed separately (npm run setup:map).
-/public/data/india.geojson
-/public/data/borders.geojson
-/public/data/states.geojson
-/public/data/boundaries.bin
-/public/data/neighbours.bin
-/public/data/neighbours.json
-/src/overview.json
-/Outline_of_India/
-/Outline_of_India.rar
+# OpenStreetMap downloads
 *.osm.pbf
-
-# Full-size print exports are kept locally. The fleet diagram is used by the guide.
-/docs/rides/*.png
-!/docs/rides/fleet.png

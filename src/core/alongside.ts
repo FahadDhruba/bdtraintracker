@@ -33,7 +33,7 @@ function index() {
     add({ kind: 'station', point: [x, y], code })
   }
   for (const item of landmarks) add({ kind: 'landmark', point: item.point, item })
-  for (const [name, points] of Object.entries(waters))
+  for (const [name, points] of Object.entries(waters as Record<string, Point[]>))
     for (const [x, y] of points) add({ kind: 'water', point: [x, y], name })
 }
 

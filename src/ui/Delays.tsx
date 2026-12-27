@@ -162,18 +162,11 @@ function Method() {
       </p>
       <p>
         We need at least 10 comparable calls and 70% coverage. Each needs three earlier
-        observations. Cancellations are separate. We exclude trains starting here, suburban and EMU
-        services, and parcels.
+        observations. Cancellations are separate. We exclude trains starting here, commuter and
+        local services.
       </p>
       <p>
-        Dates follow scheduled arrivals in IST. The seven days use{' '}
-        <a
-          target="_blank"
-          rel="noreferrer"
-          href="https://huggingface.co/datasets/pjay-in/indian-railways-delays"
-        >
-          archived NTES reports
-        </a>{' '}
+        Dates follow scheduled arrivals in Bangladesh time. The seven days use recorded reports
         through {dateName(archive.sourceDate)}. Upcoming predictions never count as arrivals.
       </p>
     </details>

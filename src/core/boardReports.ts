@@ -1,3 +1,4 @@
+import { trainNumber } from './link.ts'
 import { numbered } from './catalog.ts'
 import { DAY, MIN, start } from './time.ts'
 import {
@@ -78,7 +79,7 @@ export function readBoard(raw: unknown, code: string, now = Date.now()): BoardRe
   const result = new Map<string, BoardReport>()
   for (const r of rows) {
     const num = text(r.number ?? r.train_number ?? r.train_no ?? r.trainNumber)
-    if (!/^\d{5}[A-Z]?$/.test(num)) continue
+    if (!trainNumber.test(num)) continue
     const t = numbered.get(num)
     if (t && !t.stops.some((s) => s[0] === code)) continue
     const matches = [r, record(r.from_stop), record(r.to_stop)].filter((c) => codeOf(c) === code)

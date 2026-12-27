@@ -17,11 +17,11 @@ import {
 } from '../src/core/passport.ts'
 
 load()
-const train = numbered.get('22691')
-const reverse = numbered.get('22692')
+const train = numbered.get('701')
+const reverse = numbered.get('702')
 const stop = (t, code) => t.stops.findIndex(([k]) => k === code)
-const outward = railTrip(train, 0, stop(train, 'SC'), '2025-12-31')
-const home = railTrip(reverse, stop(reverse, 'SC'), reverse.stops.length - 1, '2026-01-03')
+const outward = railTrip(train, 0, stop(train, 'DAP'), '2025-12-31')
+const home = railTrip(reverse, stop(reverse, 'DAP'), reverse.stops.length - 1, '2026-01-03')
 const again = { ...outward, date: '2026-02-04' }
 
 test('ticket export is aggregate-only unless the specific longest ride was chosen', () => {
@@ -34,7 +34,7 @@ test('ticket export is aggregate-only unless the specific longest ride was chose
     longest: outward.km,
     route: undefined,
   })
-  assert.equal(ticketFigures(log, '2025', tripKey(outward)).route, 'SBC → SC')
+  assert.equal(ticketFigures(log, '2025', tripKey(outward)).route, 'CTG → DAP')
   assert.equal(ticketFigures(log, '2026', tripKey(outward)).route, undefined)
   assert.equal(
     ticketFigures(
@@ -47,9 +47,9 @@ test('ticket export is aggregate-only unless the specific longest ride was chose
   assert.equal(ticketFigures(log, '2024'), undefined)
 })
 
-test('rail years follow the actual boarding day in India, including over midnight', () => {
-  assert.equal(boardingDay(Date.parse('2025-12-31T18:29:59Z')), '2025-12-31')
-  assert.equal(boardingDay(Date.parse('2025-12-31T18:30:00Z')), '2026-01-01')
+test('rail years follow the actual boarding day in Bangladesh, including over midnight', () => {
+  assert.equal(boardingDay(Date.parse('2025-12-31T17:59:59Z')), '2025-12-31')
+  assert.equal(boardingDay(Date.parse('2025-12-31T18:00:00Z')), '2026-01-01')
   assert(validDate('2024-02-29', '2026-02-28'))
   for (const invalid of [
     '',
@@ -66,16 +66,17 @@ test('rail years follow the actual boarding day in India, including over midnigh
 })
 
 test('only the chosen section of a train is logged in travel order', () => {
-  const from = stop(train, 'GTL'),
-    to = stop(train, 'SC')
+  const train = numbered.get('717')
+  const from = stop(train, 'BBR'),
+    to = stop(train, 'SRM')
   const section = railTrip(train, from, to, '2026-01-01')
-  assert.equal(section.stops[0], 'GTL')
-  assert.equal(section.stops.at(-1), 'SC')
+  assert.equal(section.stops[0], 'BBR')
+  assert.equal(section.stops.at(-1), 'SRM')
   const expected = route(train)
     .legs.slice(from, to)
     .reduce((s, l) => s + l.total, 0)
   assert(Math.abs(section.km - expected) < 1e-7)
-  assert(section.km < outward.km && outward.km < route(train).total)
+  assert(section.km > 0 && section.km < route(train).total)
   assert.deepEqual(travelMap([section]).legs, route(train).legs.slice(from, to))
   for (const [i, j] of [
     [0, 0],
@@ -93,7 +94,7 @@ test('return trips count twice for distance and once for each visited station', 
   assert.equal(passport.stations, 2)
   assert.equal(passport.rides.length, 3)
   assert.equal(passport.km, outward.km + home.km + again.km)
-  assert.deepEqual(travelMap(passport.rides).ends, ['SBC', 'SC'])
+  assert.deepEqual(travelMap(passport.rides).ends, ['CTG', 'DAP'])
   assert.equal(travelMap([outward, again]).legs.length, travelMap([outward]).legs.length)
   assert.deepEqual(summary([], ''), { rides: [], stations: 0, km: 0, longest: undefined })
   const full = railTrip(train, 0, train.stops.length - 1, '2026-02-03')
@@ -108,18 +109,18 @@ test('adding, editing and removing preserve unrelated trips and reject duplicate
   assert.throws(() => changeTrip(pair, again, home), /another tab/)
   assert.deepEqual(changeTrip(pair, outward, again), [again, home])
   assert.deepEqual(changeTrip(pair, home), [outward])
-  assert.equal(tripKey(outward), '2025-12-31/22691/SBC/SC')
+  assert.equal(tripKey(outward), '2025-12-31/701/CTG/DAP')
 })
 
 test('the stored route survives timetable changes and missing stations', () => {
   assert.equal(tripStart(train, outward), 0)
   assert.equal(tripStart({ ...train, stops: [train.stops[0], ...train.stops] }, outward), 1)
   assert.equal(tripStart(reverse, outward), -1)
-  const historic = { ...outward, stops: ['SBC', 'MISSING', 'SC'] }
+  const historic = { ...outward, stops: ['CTG', 'MISSING', 'DAP'] }
   const restored = readTrips(JSON.stringify([historic]))
   assert.deepEqual(restored, [historic])
   assert.equal(summary(restored, '').km, outward.km)
-  assert.deepEqual(travelMap(restored), { ends: ['SBC', 'SC'], legs: [], incomplete: true })
+  assert.deepEqual(travelMap(restored), { ends: ['CTG', 'DAP'], legs: [], incomplete: true })
 })
 
 test('invalid stored data cannot silently overwrite a journey log', () => {
@@ -130,8 +131,8 @@ test('invalid stored data cannot silently overwrite a journey log', () => {
   for (const patch of [
     { km: null },
     { km: -4 },
-    { stops: ['SC'] },
-    { stops: ['SC', '__proto__'] },
+    { stops: ['DAP'] },
+    { stops: ['DAP', '__proto__'] },
     { num: 'abc<script>' },
     { date: '2030' },
   ]) {

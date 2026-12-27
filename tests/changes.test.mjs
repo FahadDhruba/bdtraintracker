@@ -22,11 +22,13 @@ import {
 import { stationEvents } from '../src/core/board.ts'
 import { between, passages } from '../src/core/explore.ts'
 import { along, route } from '../src/core/geometry.ts'
+import { features } from '../src/core/features.ts'
 import { MIN, today, dayString, start } from '../src/core/time.ts'
 load()
-const ts = Date.parse('2026-12-18T18:35:00+05:30')
+features.reports = true
+const ts = Date.parse('2026-12-18T13:00:00+06:00')
 const day = today(ts)
-const t = numbered.get('15083')
+const t = numbered.get('717')
 const id = runId(t, day)
 const iso = (ms) => new Date(ms).toISOString()
 const notice = (t, day, when, overrides = {}) => ({
@@ -47,15 +49,11 @@ const payload = (trains = [change], issued = ts) => ({
 })
 const bulletin = readChanges(payload(), ts)
 function missingDayTrain(d) {
-  return [numbered.get('12358'), ...numbered.values()].find(
-    (t) => t && !t.regional && t.group !== 7 && !enabled(t, d) && /^\d{5}$/.test(t.num),
-  )
+  return [...numbered.values()].find((t) => !enabled(t, d) && !t.regional)
 }
 test('a repeated cancellation survives a missing weekday without inventing another departure', () => {
-  const now = Date.parse('2026-12-21T15:35:00+05:30')
+  const now = Date.parse('2026-12-21T15:35:00+06:00')
   const d = today(now)
-  // 12358 lost Mondays after repeated cancellations in the December archive.
-  // Keep the test valid if the next timetable restores its Monday service.
   const train = missingDayTrain(d)
   const key = runId(train, d)
   const unlisted = run(train, d, now)
@@ -125,14 +123,14 @@ test('only a matched, reported departure can restore a missing weekday from the 
 })
 
 test('a cancellation for an absent number informs search, lookups and station boards without a pin', () => {
-  const num = '99999',
+  const num = '9999',
     key = num + '@' + day
   assert(!numbered.has(num))
   const row = {
     ...change,
     trainNumber: num,
-    sourceStationCode: 'SBC',
-    destinationStationCode: 'MYS',
+    sourceStationCode: 'DHA',
+    destinationStationCode: 'SYL',
   }
   const feed = readChanges(payload([row]), ts)
   const list = currentCancellations(feed, ts)
@@ -142,8 +140,8 @@ test('a cancellation for an absent number informs search, lookups and station bo
     {
       train_number: num,
       schedule: [
-        { station_code: 'SBC', departure: '18:00' },
-        { station_code: 'MYS', arrival: '21:30' },
+        { station_code: 'DHA', departure: '18:00' },
+        { station_code: 'SYL', arrival: '21:30' },
       ],
     },
     num,
@@ -159,8 +157,8 @@ test('a cancellation for an absent number informs search, lookups and station bo
   const board = {
     num,
     day,
-    from: 'SBC',
-    to: 'MYS',
+    from: 'DHA',
+    to: 'SYL',
     checked: ts,
     dep: ts,
     etd: ts + MIN,
@@ -168,17 +166,17 @@ test('a cancellation for an absent number informs search, lookups and station bo
     trainName: 'Test train',
   }
   const at = (overrides = {}) =>
-    stationEvents('SBC', ts, {}, 'all', [{ ...board, ...overrides }], list).find(
+    stationEvents('DHA', ts, {}, 'all', [{ ...board, ...overrides }], list).find(
       (v) => v.num === num,
     )
   const event = at()
   assert(event.cancelled && !event.actual && !event.platform && !event.delay)
   assert.equal(event.at, ts)
-  assert(!at({ to: 'MAS' }).cancelled)
+  assert(!at({ to: 'RAJ' }).cancelled)
   assert(!currentCancellations(feed, ts + 1440 * MIN).size)
-  const conflict = readChanges(payload([row, { ...row, destinationStationCode: 'MAS' }]), ts)
+  const conflict = readChanges(payload([row, { ...row, destinationStationCode: 'RAJ' }]), ts)
   assert(!currentCancellations(conflict, ts).size)
-  const other = readChanges(payload([{ ...row, sourceStation: { code: 'BNC' } }]), ts)
+  const other = readChanges(payload([{ ...row, sourceStation: { code: 'KHL' } }]), ts)
   assert(!currentCancellations(other, ts).size)
   const restored = readChanges(
     payload(
@@ -200,40 +198,37 @@ test('dated cancellation removes only this departure across map, pin and route s
   const hit = (v) => v.id === id
   assert(active(ts, {}).some(hit))
   assert(!active(ts, fx).some(hit))
-  assert(passages(point('MHT'), 5, ts, {}).some(hit))
-  assert(!passages(point('MHT'), 5, ts, fx).some(hit))
-  assert(between('MHT', 'SIP', ts, {}).some(hit))
-  assert(!between('MHT', 'SIP', ts, fx).some(hit))
+  assert(passages(point('BBR'), 5, ts, {}).some(hit))
+  assert(!passages(point('BBR'), 5, ts, fx).some(hit))
+  assert(between('BBR', 'SYL', ts, {}).some(hit))
+  assert(!between('BBR', 'SYL', ts, fx).some(hit))
   assert.equal(closestDay(t, ts, fx), day + 1)
   const cancelled = run(t, day, ts, fx[id])
   assert.equal(cancelled.phase, 'cancelled')
   assert(hiddenPosition(cancelled))
-  const row = stationEvents('MHT', ts, fx, 'all').find((r) => r.num === t.num && r.day === day)
+  const row = stationEvents('BBR', ts, fx, 'all').find((r) => r.num === t.num && r.day === day)
   assert(row?.cancelled && !row.actual && !row.platform)
 })
-test('multi-day trains, simultaneous departures and leading zeros stay independent', () => {
-  const runs = active(ts, {})
-  const r = runs.find((r) => r.day < day && runs.some((o) => o.train === r.train && o.day === day))
-  function build(row) {
-    const data = readChanges(payload([notice(row.train, row.day, ts)]), ts)
-    return applyChanges({}, data, ts)
-  }
-  assert(r)
-  const fx = build(r)
-  assert(fx[r.id])
-  assert(active(ts, fx).some((v) => v.id === runId(r.train, day)))
-  const zero = runs.find((r) => !r.train.regional && r.train.num.startsWith('0'))
-  assert(zero && build(zero)[zero.id])
+test('an overnight run and the next departure of the same train stay independent', () => {
+  const night = numbered.get('793')
+  const early = start(day) + 2 * 60 * MIN
+  const evening = start(day) + (night.stops[0][2] + 10) * MIN
+  const listed = (when, fixes, d) => active(when, fixes).some((r) => r.id === runId(night, d))
+  assert(listed(early, {}, day - 1))
+  const data = readChanges(payload([notice(night, day - 1, early)], early), early)
+  const fx = applyChanges({}, data, early)
+  assert(!listed(early, fx, day - 1))
+  assert(listed(evening, fx, day))
 })
 test('malformed, stale, changed-route and conflicting evidence cannot cancel a train', () => {
   for (const field of [
-    { trainNumber: 15083 },
+    { trainNumber: 717 },
     { startDate: '2026-12-32' },
     { startDate: '2026-10-10' },
     { startDate: '2026-12-23' },
-    { trainNumber: '00000' },
-    { sourceStationCode: 'DEL' },
-    { destinationStation: { code: 'DEL' } },
+    { trainNumber: '0000' },
+    { sourceStationCode: 'KHL' },
+    { destinationStation: { code: 'KHL' } },
     { lastUpdatedAt: iso(ts + 2 * MIN) },
     { lastUpdatedAt: iso(ts - 4 * 24 * 60 * MIN) },
     { lastUpdatedAt: undefined },
@@ -259,11 +254,7 @@ test('malformed, stale, changed-route and conflicting evidence cannot cancel a t
   )
   assert(valid.entries.has(id))
   const mixed = readChanges(
-    payload([
-      change,
-      { ...change, primaryType: 'DIVERTED' },
-      notice(numbered.get('11701'), day, ts),
-    ]),
+    payload([change, { ...change, primaryType: 'DIVERTED' }, notice(numbered.get('701'), day, ts)]),
     ts,
   )
   assert(!mixed.entries.has(id))
@@ -293,13 +284,13 @@ test('contradictory later observation is surfaced instead of passing as normal m
   assert(fx[id].cancelled)
   assert(!local[id].cancelled)
 })
-const moved = numbered.get('11701')
+const moved = numbered.get('735')
 const movedId = runId(moved, day)
-const revised = start(day) + (moved.stops[0][2] + 420) * MIN
+const revised = start(day) + (moved.stops[0][2] + 240) * MIN
 const revision = notice(moved, day, ts, {
   primaryType: 'RESCHEDULED',
   status: 'not-started',
-  rescheduled: { station: { code: moved.stops[0][0] }, delayMinutes: 420 },
+  rescheduled: { station: { code: moved.stops[0][0] }, delayMinutes: 240 },
 })
 test('a revised origin time shifts the forecast once, and never confirms a departure', () => {
   const state = readChanges(payload([revision]), ts)
@@ -313,8 +304,10 @@ test('a revised origin time shifts the forecast once, and never confirms a depar
   assert(!visible(revised - 1, fx))
   assert(visible(revised, fx))
   assert.equal(run(moved, day, ts, fix).phase, 'waiting')
-  assert.equal(fix.times[1], 21 * 60 + 35)
-  const prior = stationEvents('R', ts, fx, 'depart').find((x) => x.num === '11701' && x.day === day)
+  assert.equal(fix.times[1], moved.stops[0][2] + 240)
+  const prior = stationEvents('DHA', ts, fx, 'depart').find(
+    (x) => x.num === moved.num && x.day === day,
+  )
   assert.equal(prior.at, revised)
   assert(!prior.actual && !prior.cancelled)
   assert.equal(applyChanges(fx, state, ts)[movedId].times[1], fix.times[1])
@@ -329,10 +322,10 @@ test('a revised origin time shifts the forecast once, and never confirms a depar
 })
 test('a reschedule after midnight keeps the booked day and later evidence prevails', () => {
   const r = readChanges(
-    payload([{ ...revision, rescheduled: { ...revision.rescheduled, delayMinutes: 630 } }]),
+    payload([{ ...revision, rescheduled: { ...revision.rescheduled, delayMinutes: 795 } }]),
     ts,
   )
-  assert.equal(applyChanges({}, r, ts)[movedId].times[1], 1505)
+  assert.equal(applyChanges({}, r, ts)[movedId].times[1], moved.stops[0][2] + 795)
   for (const actual of [
     { eventStamp: ts },
     { calls: [{ departed: true }] },
@@ -354,7 +347,7 @@ test('a reschedule after midnight keeps the booked day and later evidence prevai
     { delayMinutes: 0 },
     { delayMinutes: 1441 },
     { delayMinutes: '4' },
-    { station: { code: 'NDLS' } },
+    { station: { code: 'KHL' } },
   ])
     assert.equal(
       readChanges(
@@ -416,7 +409,7 @@ test('unknown changed routes get no invented pin or full cancellation', () => {
     assert(!fx[id].cancelled)
     assert(hiddenPosition(run(t, day, ts, fx[id])))
     assert(!active(ts, fx).some((r) => r.id === id))
-    const station = stationEvents('MHT', ts, fx, 'all').find((r) => r.num === t.num)
+    const station = stationEvents('BBR', ts, fx, 'all').find((r) => r.num === t.num)
     assert(station.advisory && !station.cancelled)
   }
 })
@@ -426,7 +419,7 @@ test('an explicit next page must match the size, order and timestamp of the firs
   const full = payload([change, ...Array.from({ length: 999 }, () => ({}))])
   const first = readChanges({ ...full, meta }, ts)
   assert.equal(first.nextPage, 2)
-  const other = notice(numbered.get('11701'), day, ts)
+  const other = notice(numbered.get('701'), day, ts)
   const second = { ...payload([other]), meta: { ...meta, page: 2 } }
   for (const packet of [
     { ...second, meta },

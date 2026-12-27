@@ -45,10 +45,10 @@ function terminalMatches(r: Obj, t: Train, day: number, stamp: number) {
     stamp < scheduled - 30 * MIN ||
     typeof r.lng !== 'number' ||
     typeof r.lat !== 'number' ||
-    r.lng < 65 ||
-    r.lng > 100 ||
-    r.lat < 5 ||
-    r.lat > 40
+    r.lng < 88 ||
+    r.lng > 93 ||
+    r.lat < 20 ||
+    r.lat > 27
   )
     return false
   return km(point(last[0]), [r.lng, r.lat]) <= 0.35

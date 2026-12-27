@@ -37,13 +37,6 @@ function Platform() {
       <path d="M0 105 276 80M84 126 283 80" stroke="#f4de9b" strokeWidth="3" />
       <path d="M147 130 285 80M251 127 288 80M350 112 294 80" stroke="#cfcdc3" strokeWidth="2.3" />
       <path d="M306 84 344 82V118Z" fill="#617789" />
-      <g stroke="#324863" strokeWidth="2">
-        <path d="M303 87V9M307 87V9M303 17 273 24H304M305 39 287 24M314 11 205 0M305 18 341 10M246 77V28M248 77V28M247 31 267 38H247" />
-        <path
-          d="M317 32 224 0M265 38 97-4M13 19 265 38 288 54 285 24 348 8M292 70 289 26 209-8"
-          strokeWidth=".9"
-        />
-      </g>
       <g fill="#293e59">
         <path d="M-2 0H88L23 13H-2Z M6 12H11V89H6Z M6 30 43 7H53L7 36Z" />
         <path d="M319 66H349V114L322 93Q318 90 319 66Z" fill="#214774" />
@@ -83,7 +76,7 @@ export function StationSign({ code }: { code: string }) {
   const services = serviceCount(code)
   const type = stationRole(code)
   const area = [
-    state,
+    state && state + ' Division',
     zone && zone + ' zone',
     division && division !== code && division !== zone && division + ' div.',
   ].filter(Boolean)

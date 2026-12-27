@@ -1,34 +1,24 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="author" content="Sarthak Aggarwal">
-<link rel="author" href="https://x.com/_sarthak4">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f6f9fb">
-<link rel="icon" href="/radar-16.png" type="image/png" sizes="16x16">
-<link rel="icon" href="/radar-32.png?v=2" type="image/png" sizes="32x32">
-<link rel="icon" href="/radar.svg?v=2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/radar-180.png?v=2">
-<link rel="canonical" href="https://trainradar.co.in/">
+<link rel="icon" href="/icon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/data/snapshot.json" as="fetch" crossorigin>
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
 <link rel="preconnect" href="https://s3.amazonaws.com" crossorigin>
+<!-- Add a canonical link, og:url and og:image once the site has a public address. -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="TrainRadar">
-<meta property="og:title" content="TrainRadar · India's railway map">
-<meta property="og:description" content="Which train just passed? Follow trains across India, check station boards and take a scenic ride in 3D.">
-<meta property="og:url" content="https://trainradar.co.in/">
-<meta property="og:image" content="https://trainradar.co.in/preview.png?v=2">
-<meta property="og:image:alt" content="A blue and white train crossing a viaduct beneath seven Indian landmarks at sunrise.">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:image" content="https://trainradar.co.in/preview.png?v=2">
-<meta name="twitter:image:alt" content="A blue and white train crossing a viaduct beneath seven Indian landmarks at sunrise.">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Explore trains across India on an interactive map. Spot passing trains, look up railway stations and ride scenic routes in 3D.">
-<title>TrainRadar · Indian Railways Map</title>
+<meta property="og:site_name" content="BD Rail Map">
+<meta property="og:title" content="BD Rail Map · Bangladesh by rail">
+<meta property="og:description" content="Which train just passed? See intercity trains across Bangladesh, check station boards and find direct trains.">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="See Bangladesh Railway intercity trains on an interactive map. Spot passing trains, look up stations and find direct trains.">
+<title>BD Rail Map · Bangladesh Railway trains on a map</title>
 <script async src="/start.js"></script>
 <style>
 /* Render the brand before scripts or map data arrive. */
@@ -36,7 +26,7 @@ body{margin:0}
 .boarding{--line:#b3cff5;--rail:#0762da;--bg:#f6f9ff;position:fixed;inset:0;padding:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:min(29px,5vh);text-align:center;background:radial-gradient(ellipse at center,#fff,var(--bg) 80%);color:#0c2442;font:14px/1.5 system-ui,sans-serif}
 .boarding-view{width:min(510px,91vw,105vh);aspect-ratio:2.25;flex-shrink:0;border-radius:clamp(15px,4vw,25px);overflow:hidden;box-shadow:0 16px 46px #0820411f}
 .boarding img{display:block;width:100%;height:auto}
-.boarding-logo{width:min(250px,65vw,60vh);aspect-ratio:4.97}
+.boarding-logo{display:flex;align-items:center;gap:11px;margin:0;font:800 30px/1.1 Manrope Variable,system-ui,sans-serif;letter-spacing:-.04em}.boarding .boarding-logo img{width:38px;height:38px}
 .boarding-track{height:2px;background:var(--line);border-radius:3px;width:min(176px,40vw);position:relative;display:flex;justify-content:space-between;align-items:center}
 .boarding-track i{width:7px;height:7px;background:var(--bg);border:2px solid var(--line);box-sizing:border-box;border-radius:50%}
 .boarding-track:after{content:"";position:absolute;left:0;height:10px;width:42px;transform:translateX(-100%);border-radius:20px;background:radial-gradient(circle at calc(100% - 5px) 50%,#ff731e 0 4.5px,transparent 5px),linear-gradient(90deg,transparent,var(--rail)) left center / 90% 3px no-repeat}
@@ -53,15 +43,12 @@ body{margin:0}
 </head>
 <body>
 <div id="root">
-  <main class="boarding" aria-label="TrainRadar">
+  <main class="boarding" aria-label="BD Rail Map">
     <picture class="boarding-view">
-      <source media="(prefers-color-scheme: dark)" srcset="/art/india-map-night.jpg">
-      <img src="/art/india-map.jpg" width="675" height="300" alt="" fetchpriority="low">
+      <source media="(prefers-color-scheme: dark)" srcset="/art/rail-night.svg">
+      <img src="/art/rail-day.svg" width="675" height="300" alt="" fetchpriority="low">
     </picture>
-    <picture class="boarding-logo">
-      <source media="(prefers-color-scheme: dark)" srcset="/brand/trainradar-dark.svg">
-      <img src="/brand/trainradar-light.svg" width="250" height="50" alt="TrainRadar">
-    </picture>
+    <h1 class="boarding-logo"><img src="/icon.svg" width="38" height="38" alt="">BD Rail Map</h1>
     <div class="boarding-track" role="status" aria-label="Loading the railway map"><i></i><i></i><i></i><i></i></div>
     <noscript>Enable JavaScript to explore the map and train schedules.</noscript>
     <a href="" class="slow-link">Taking a while? Reload the map</a>

@@ -1,5 +1,5 @@
 import records from './stories.json' with { type: 'json' }
-import { name, numbered, stations, stationTrains, inTimetable, type Train } from './catalog.ts'
+import { name, stations, stationTrains, inTimetable, type Train } from './catalog.ts'
 import { enabled } from './motion.ts'
 import { regionNames } from './questions.ts'
 import { dayLabel, duration, fmt } from './time.ts'
@@ -15,11 +15,23 @@ export type Story = {
   note?: string
 }
 
-type RecordStory = (typeof records.stories)[number]
+// Each written story names a source and the trains, stations or stops it is about.
+type RecordStory = {
+  text: string
+  source: string
+  stations?: string[]
+  trains?: string[]
+  via?: string[]
+  train?: string
+  station?: string
+  ride?: string
+}
+const sources: Record<string, Story['source']> = records.sources
+const written: RecordStory[] = records.stories
 function reviewed(record: RecordStory): Story {
   return {
     text: record.text,
-    source: records.sources[record.source as keyof typeof records.sources],
+    source: sources[record.source],
     train: record.train,
     station: record.station,
     ride: record.ride,
@@ -28,7 +40,7 @@ function reviewed(record: RecordStory): Story {
 const byStation = new Map<string, Story>()
 const byNumber = new Map<string, RecordStory>()
 const stretches: RecordStory[] = []
-for (const story of records.stories) {
+for (const story of written) {
   if (story.stations) for (const code of story.stations) byStation.set(code, reviewed(story))
   else if (story.trains) for (const num of story.trains) byNumber.set(num, story)
   else if (story.via?.length) stretches.push(story)
@@ -37,7 +49,6 @@ for (const story of records.stories) {
 // Only match a stretch if the stops still occur in order (in either direction).
 // A train number can be reassigned when the timetable changes.
 function traverses(t: Train, row: RecordStory) {
-  if (row.local && t.group !== 5) return false
   if (!row.via?.length) return true
   const stops = t.stops.map(([code]) => code)
   const inOrder = (codes: string[]) => {
@@ -46,43 +57,6 @@ function traverses(t: Train, row: RecordStory) {
     return i === row.via?.length
   }
   return inOrder(stops) || inOrder(stops.reverse())
-}
-
-// Only these reviewed pairs use the same corridor in both directions.
-// A timetable overlap is a possibility, never an observed encounter.
-const reverse: Record<string, string> = { '22691': '22692', '22692': '22691' }
-function crossings(t: Train, day: number): Story | undefined {
-  const other = numbered.get(reverse[t.num])
-  if (
-    !other ||
-    !enabled(t, day) ||
-    t.stops.length !== other.stops.length ||
-    !t.stops.every(([code], i) => other.stops.at(-i - 1)?.[0] === code)
-  )
-    return
-  const depart = t.stops[0][2],
-    finish = t.stops.at(-1)![1]
-  const leave = other.stops[0][2],
-    end = other.stops.at(-1)![1]
-  const departures: number[] = []
-  for (let i = Math.floor((depart - end) / 1440) + 1; i * 1440 + leave < finish; i++) {
-    if (enabled(other, day + i)) departures.push(day + i)
-  }
-  if (departures.length < 2) return
-  return {
-    text:
-      'You could pass ' +
-      departures.length +
-      ' different trains numbered ' +
-      other.num +
-      ' during this one journey.',
-    train: other.num,
-    departures,
-    note:
-      'All these departures from ' +
-      other.from +
-      ' run the route in reverse and overlap your trip on the timetable. Actual crossings depend on delays.',
-  }
 }
 
 // Compare an actual pair of departures, using only slower services that visit
@@ -194,53 +168,32 @@ function overnight(t: Train, day: number): Story | undefined {
         t.to +
         '.',
       midnights,
-      note: 'Each date shows the scheduled position at 00:00 IST. Tap to open the next stop.',
+      note: 'Each date shows the scheduled position at 00:00. Tap to open the next stop.',
     }
 }
 
-// Count only places with a scheduled call. Skip incomplete state data instead
+// Count only places with a scheduled call. Skip incomplete division data instead
 // of inferring where a route crosses administrative borders.
-const territories = new Set([
-  'Delhi',
-  'Chandigarh',
-  'Jammu and Kashmir',
-  'Puducherry',
-  'Ladakh',
-  'Dadra and Nagar Haveli and Daman and Diu',
-  'Andaman and Nicobar',
-  'Lakshadweep',
-])
 function regions(t: Train): Story | undefined {
   const places = new Map<string, string>()
   for (const [code] of t.stops) {
-    const place = stations[code]?.[5]
-    const area = place === 'Delhi NCT' ? 'Delhi' : place
+    const area = stations[code]?.[5]
     if (!area || !regionNames.includes(area)) return
     if (!places.has(area)) places.set(area, code)
   }
-  if (places.size < 5) return
+  if (places.size < 4) return
   const names = Array.from(places.keys())
-  const ut = names.filter((p) => territories.has(p)).length
-  const span =
-    names.length -
-    ut +
-    ' states' +
-    (ut ? ' and ' + ut + ' union ' + (ut === 1 ? 'territory' : 'territories') : '')
   return {
-    text: 'This train makes scheduled stops in ' + span + '.',
+    text: 'This train makes scheduled stops in ' + names.length + ' divisions.',
     station: places.get(names[1]),
     note: 'In order of first stop · ' + names.join(', ') + '.',
   }
 }
 
 export function trainStory(t: Train, day: number): Story | undefined {
-  if (t.external || t.group === 7 || t.stops.length < 2) return
+  if (t.external || t.stops.length < 2) return
   const own = byNumber.get(t.num)
   if (own && traverses(t, own)) return reviewed(own)
-  if (reverse[t.num]) {
-    const story = crossings(t, day)
-    if (story) return story
-  }
   const routeStory = stretches.find((row) => traverses(t, row))
   if (routeStory) return reviewed(routeStory)
 
@@ -276,7 +229,7 @@ export function trainStory(t: Train, day: number): Story | undefined {
         fmt(halt[1]) +
         ' to ' +
         fmt(halt[2]) +
-        ' IST.',
+        ' BST.',
     }
   if (halt[2] - halt[1] >= 20 && gap(longest) < 90)
     return {
@@ -287,7 +240,7 @@ export function trainStory(t: Train, day: number): Story | undefined {
         duration(halt[2] - halt[1]) +
         ' before the train sets off again.',
       station: halt[0],
-      note: 'Scheduled arrival at ' + fmt(halt[1]) + ' and departure at ' + fmt(halt[2]) + ' IST.',
+      note: 'Scheduled arrival at ' + fmt(halt[1]) + ' and departure at ' + fmt(halt[2]) + ' BST.',
     }
   if (gap(longest) >= 25 && from !== to)
     return {
@@ -309,7 +262,7 @@ export function trainStory(t: Train, day: number): Story | undefined {
         name(to) +
         ' at ' +
         fmt(arrive) +
-        ' IST.',
+        ' BST.',
     }
   const total = stops.at(-1)![1] - stops[0][2]
   if (total > 0 && stops.length >= 6)
@@ -337,7 +290,7 @@ export function stationStory(code: string): Story | undefined {
   if (written) return written
   let best: { train: Train; minutes: number; outgoing: boolean; time: number } | undefined
   for (const train of stationTrains.get(code) || []) {
-    if (train.external || !inTimetable(train) || [6, 7].includes(train.group)) continue
+    if (train.external || !inTimetable(train)) continue
     const stops = train.stops
     const first = stops[0],
       last = stops.at(-1)!
@@ -377,6 +330,6 @@ export function stationStory(code: string): Story | undefined {
       name(code) +
       ' at ' +
       fmt(time) +
-      ' IST.',
+      ' BST.',
   }
 }

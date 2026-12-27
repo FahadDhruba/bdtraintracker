@@ -1,6 +1,0 @@
-{
-  "MEMU": ["MEMU"],
-  "DMU": ["DEMU", "DMU"],
-  "EMU": ["EMU"],
-  "PAS": ["PAS", "PASS", "PASSENGER", "PGR"]
-}

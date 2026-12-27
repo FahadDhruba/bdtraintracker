@@ -10,6 +10,7 @@ import {
 import { shortName } from '../core/sights'
 import { dayLabel, fmt, duration } from '../core/time'
 import { hintLabel } from '../core/mystery'
+import { site } from '../core/site'
 import type { Adventure } from '../core/rides'
 import type { ticketFigures } from '../core/passport'
 
@@ -31,7 +32,7 @@ async function image(src: string) {
   return img
 }
 async function cover(dark: boolean, poster: SVGSVGElement | null) {
-  if (!poster) return image('/art/india-by-rail' + (dark ? '-night' : '') + '.jpg')
+  if (!poster) return image('/art/rail-' + (dark ? 'night' : 'day') + '.svg')
   const art = poster.cloneNode(true) as SVGElement
   art.setAttribute('width', '1080')
   art.setAttribute('height', '480')
@@ -53,7 +54,7 @@ export async function postcard(
 ) {
   const [hero, mark] = await Promise.all([
     cover(dark, poster),
-    image('/brand/trainradar-dark.svg'),
+    image('/icon.svg'),
     document.fonts.load('750 44px "Inter Variable"'),
     document.fonts.load('800 64px "Manrope Variable"'),
   ])
@@ -120,7 +121,8 @@ export async function postcard(
   c.fillStyle = dim
   c.fillRect(0, 0, w, head)
   rect(0, head, w, h - head, paper)
-  c.drawImage(mark, 54, 323, 364, 73)
+  c.drawImage(mark, 54, 326, 74, 74)
+  text(site.name, 146, 366, 380, 46, 800, '#f8fbfd', 'left', true)
   text(
     passport
       ? 'RAIL PASSPORT'
@@ -130,7 +132,7 @@ export async function postcard(
           ? 'SCENIC RIDE'
           : station
             ? 'STATION POSTCARD'
-            : 'INDIA BY RAIL',
+            : site.tagline.toUpperCase(),
     1024,
     370,
     510,
@@ -223,7 +225,7 @@ export async function postcard(
       text(scene.place, 56, 642, 960, 46, 590, blue)
       text(t.num + '   ' + t.name, 56, 766, 966, 54, 730, ink, 'left', true)
     } else {
-      const nw = t.num.length > 5 ? 221 : 189
+      const nw = t.num.length > 3 ? 189 : 150
       rect(54, 497, nw, 78, blue, 15)
       text(t.num, 54 + nw / 2, 539, nw - 28, 48, 760, '#fff', 'center')
       text(t.name, 79 + nw, 539, 940 - nw, 59, 820, ink, 'left', true)
@@ -254,8 +256,8 @@ export async function postcard(
     }
   } else {
     text('Which train just passed?', 54, 556, 970, 76, 815, ink, 'left', true)
-    text('Find it on the map. Follow it across India.', 56, 667, 964, 43, 550, secondary)
-    text('Or hop aboard for a 3D ride.', 56, 736, 964, 43, 660, blue)
+    text('Find it on the map. Follow it across Bangladesh.', 56, 667, 964, 43, 550, secondary)
+    text('Check any station board along the way.', 56, 736, 964, 43, 660, blue)
   }
   c.lineCap = 'butt'
   c.setLineDash([14, 13])
@@ -273,10 +275,10 @@ export async function postcard(
         : scene
           ? 'Scan to ride in 3D'
           : t
-            ? duration(t.stops.at(-1)![1] - t.stops[0][2]) + '  ·  Scheduled times in IST'
+            ? duration(t.stops.at(-1)![1] - t.stops[0][2]) + '  ·  Scheduled times in BST'
             : 'Scan to explore the map'
   text(label, 56, 933, 754, 36, 665)
-  text('trainradar.co.in', 56, 1006, 744, 46, 790, blue, 'left', true)
+  text(new URL(href).host, 56, 1006, 744, 46, 790, blue, 'left', true)
   const qr = qrcode(0, 'M')
   qr.addData(href)
   qr.make()
@@ -294,9 +296,9 @@ export async function postcard(
 
 // A separate camera render keeps the saved image free of buttons, map tips
 // and personal information. No upload and no device screenshot permission.
-export async function ridePrint({ train: t, scene }: CardInfo, shot: HTMLCanvasElement) {
+export async function ridePrint({ train: t, scene, href }: CardInfo, shot: HTMLCanvasElement) {
   const [logo] = await Promise.all([
-    image('/brand/trainradar-dark.svg'),
+    image('/icon.svg'),
     document.fonts.load('750 44px "Inter Variable"'),
     document.fonts.load('800 64px "Manrope Variable"'),
   ])
@@ -317,7 +319,7 @@ export async function ridePrint({ train: t, scene }: CardInfo, shot: HTMLCanvasE
   ctx.fillStyle = wash
   ctx.fillRect(0, 0, w, h)
   const width = portrait ? 326 : 380
-  ctx.drawImage(logo, edge - 6, edge * 0.8, width, (width * 70) / 348)
+  ctx.drawImage(logo, edge, edge * 0.8, 70, 70)
   function line(
     text: string,
     x: number,
@@ -340,6 +342,7 @@ export async function ridePrint({ train: t, scene }: CardInfo, shot: HTMLCanvasE
     if (actual > max) ctx.font = font(Math.max(22, Math.floor((size * max) / actual)))
     ctx.fillText(text, x, y, max)
   }
+  line(site.name, edge + 86, edge * 0.8 + 36, width, 44, 800, true)
   const title = scene?.title ?? t.name
   const detail = scene?.place ?? shortName(t.stops[0][0]) + '  →  ' + shortName(t.stops.at(-1)![0])
   const caption = h - (portrait ? 248 : 242)
@@ -363,7 +366,7 @@ export async function ridePrint({ train: t, scene }: CardInfo, shot: HTMLCanvasE
       'right',
     )
   }
-  line('trainradar.co.in', edge, h - 55, 380, portrait ? 29 : 32, 700)
+  line(new URL(href).host, edge, h - 55, 380, portrait ? 29 : 32, 700)
   line(
     '3D view   ·   © OpenStreetMap contributors   ·   OpenFreeMap   ·   Mapzen',
     w - edge,

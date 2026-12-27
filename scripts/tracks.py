@@ -425,42 +425,6 @@ def routes(folder):
     )
     for c, n in pins.items():
         stations[c][:2] = [round(v, 5) for v in coords[n]]
-    if all(c in stations for c in ('BHUN', 'DERN', 'ACLN')):
-        from freight import freight_paths
-
-        for key, pts in freight_paths('references/Dedicated.parquet', stations).items():
-            xx, yy = zip(*pts)
-            boxes[key] = [
-                math.floor(min(xx) * 100),
-                math.floor(min(yy) * 100),
-                math.ceil(max(xx) * 100),
-                math.ceil(max(yy) * 100),
-            ]
-            lines.append(encode(pts))
-            flags.append(16)
-            paths[key] = [len(lines)]
-            lengths[key] = round(sum(length(p, q) for p, q in zip(pts, pts[1:])), 4)
-            print('Western DFC', key, lengths[key])
-    # Recently commissioned branches can have a mapped construction line
-    # before OSM is re-tagged for normal service. Keep that distinction in
-    # the UI and replace the provisional paths on the next confirmed match.
-    branches = json.loads(Path(__file__).with_name('branch-links.json').read_text())
-    for key, interior in branches['links'].items():
-        if key in paths or key not in misses:
-            continue
-        a, b = key.split('-')
-        pts = [stations[a][:2], *interior, stations[b][:2]]
-        xx, yy = zip(*pts)
-        lines.append(encode(pts))
-        flags.append(32)
-        paths[key] = [len(lines)]
-        boxes[key] = [
-            math.floor(min(xx) * 100),
-            math.floor(min(yy) * 100),
-            math.ceil(max(xx) * 100),
-            math.ceil(max(yy) * 100),
-        ]
-        lengths[key] = round(sum(length(p, q) for p, q in zip(pts, pts[1:])), 4)
     output = dict(
         rails=dict(routes=paths, lines=lines, flags=flags, boxes=boxes),
         distances=lengths,

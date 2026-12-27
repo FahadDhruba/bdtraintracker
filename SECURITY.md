@@ -1,12 +1,11 @@
 # Reporting a security or privacy problem
 
-If you find a problem that could expose people, private data or credentials, keep the details out of public issues, discussions and pull requests.
+If a problem could expose people, private data or credentials, do not post the details in a public issue or pull request.
 
-- On GitHub, [report a vulnerability privately](https://github.com/CodeSarthak/trainradar/security/advisories/new) under **Security**.
-- If private reporting is unavailable, ask [Sarthak Aggarwal](https://x.com/_sarthak4) for a private contact channel. Send only a request to talk. Do not send sensitive details on a public timeline.
+Open this repository's **Security** tab on GitHub and choose **Report a vulnerability**. If that is not available, open an issue that only asks for a private contact.
 
-In a private report, describe the affected version or commit, expected behaviour, observed impact and a minimal example that uses synthetic data. Remove secrets, cookies, precise personal locations, tickets, contact details and passenger records. Use your own local checkout and fixtures. Avoid testing on other visitors or third-party providers.
+Describe the version, what happens and the smallest example that shows it. Use made-up data. Leave out passwords, exact personal locations, tickets and phone numbers. Test only on your own copy.
 
-TrainRadar runs in the browser. Everything in `public/`, the generated website and variables prefixed with `VITE_` can be read by visitors. Keep credentials out of all three. If a credential was exposed, revoke or rotate it with its provider before sharing a redacted report.
+The app runs in the browser. Visitors can read everything in `public/`, the built site and any variable that starts with `VITE_`. Never put a secret in those places. If one was exposed, cancel it with its provider first.
 
-For a normal timetable, map or photo correction, follow [the contribution guide](CONTRIBUTING.md).
+For a wrong time or station, see [contributing](CONTRIBUTING.md).

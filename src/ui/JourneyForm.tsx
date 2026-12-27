@@ -13,11 +13,11 @@ function PickTrain({ choose }: { choose: (train: Train) => void }) {
   const [query, setQuery] = useState('')
   const term = query.trim()
   const results = useMemo(() => {
-    if (term) return search(term, new Set(), 25).filter((t) => t.group !== 7)
+    if (term) return search(term, new Set(), 25)
     const ids = new Set([...passport.trips.map((t) => t.num), ...saved])
     return [...ids]
       .map((id) => numbered.get(id))
-      .filter((t): t is Train => !!t && t.group !== 7)
+      .filter((t): t is Train => !!t)
       .slice(0, 5)
   }, [saved, term, complete, passport.trips])
   return (
@@ -52,7 +52,7 @@ function PickTrain({ choose }: { choose: (train: Train) => void }) {
             ? 'Loading the timetable…'
             : term
               ? 'No matching passenger train. Try a train number or one of its terminal stations.'
-              : 'Try 22691 or Bengaluru Rajdhani. You can choose just the stretch you rode.'}
+              : 'Try 701 or Subarna Express. You can choose just the stretch you rode.'}
         </p>
       )}
       <PrivacyNote />
@@ -211,12 +211,12 @@ export function JourneyForm() {
         </p>
       )}
       <label>
-        Boarding date (IST)
+        Boarding date
         <input
           type="date"
           required
           value={date}
-          min="1853-01-01"
+          min="1862-11-15"
           max={latest}
           onChange={(e) => setDate(e.target.value)}
         />

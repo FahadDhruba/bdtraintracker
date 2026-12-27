@@ -9,8 +9,7 @@ const localFiles = [
   /(^|\/)(?:\.env(?:\..*)?|\.dev\.vars.*|\.npmrc|\.wrangler|\.cache|\.venv|node_modules|dist|\.git|\.idea|\.vscode|\.codex|\.ssh)(?:\/|$)/i,
   /(^|\/)wrangler\.(?:jsonc?|toml)$/i,
   /\.(?:blend\d*|key|pem|p12|pfx|zip|tar(?:\.gz)?|tgz|rar|osm\.pbf|log|tfstate(?:\.backup)?)$/i,
-  /^(?:docs\/launch\/|scripts\/launch-|release\/|src\/overview\.json$)/,
-  /^public\/data\/(?:(?:india|states|borders)\.geojson|boundaries\.bin|neighbours\.(?:bin|json))$/,
+  /^(?:docs\/launch\/|scripts\/launch-|release\/)/,
 ]
 
 const sensitive = [

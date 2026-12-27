@@ -69,8 +69,8 @@ export function NetworkUpdates() {
         last 30 minutes.
       </p>
       {!!projected && <p>{numberFormat(projected)} use an older map report.</p>}
-      {stamp && <p>Map · {time(stamp)} IST</p>}
-      {updates.noticesAt && <p>Service changes · {time(updates.noticesAt)} IST</p>}
+      {stamp && <p>Map · {time(stamp)} BST</p>}
+      {updates.noticesAt && <p>Service changes · {time(updates.noticesAt)} BST</p>}
       {updates.mapUnavailable && <p>Some positions may be out of date.</p>}
       {updates.arrivalsUnavailable && <p>Some completed trains may still appear.</p>}
       {updates.moreChanges ? (
@@ -78,7 +78,9 @@ export function NetworkUpdates() {
           Load more service changes
         </button>
       ) : (
-        updates.unavailable && <p>Service changes may be missing. Check NTES before travelling.</p>
+        updates.unavailable && (
+          <p>Service changes may be missing. Check with Bangladesh Railway before travelling.</p>
+        )
       )}
       {!!changes.length && (
         <details>

@@ -15,7 +15,7 @@ import {
 import { stationImage, trainAlbum, photos } from '../core/photos'
 import { Photograph } from './Photos'
 import { moment, shortName } from '../core/sights'
-import { groups, stations, name, stationRole, type Train, unitArt } from '../core/catalog'
+import { groups, stations, name, stationRole, type Train } from '../core/catalog'
 import { type Run, speedText } from '../core/motion'
 import { dayLabel, fmt } from '../core/time'
 import { Wordmark } from '../Wordmark'
@@ -28,10 +28,10 @@ export function Brand() {
     <button
       className="identity"
       onClick={a.home}
-      title="Show all India"
+      title="Show all Bangladesh"
       aria-label={brand + ' home'}
     >
-      <img width="45" height="40" src="/radar.svg" alt="" />
+      <img width="38" height="38" src="/icon.svg" alt="" />
       <Wordmark />
     </button>
   )
@@ -44,8 +44,8 @@ export function Titlebar() {
       <span className="spacer" />
       <button
         className="icon subtle"
-        title="Share TrainRadar"
-        aria-label="Share TrainRadar"
+        title={'Share ' + brand}
+        aria-label={'Share ' + brand}
         onClick={() => a.show('invite')}
       >
         <Share size={18} />
@@ -53,8 +53,8 @@ export function Titlebar() {
       <button
         className="icon subtle"
         onClick={() => a.show('about')}
-        aria-label="About TrainRadar"
-        title="About TrainRadar"
+        aria-label={'About ' + brand}
+        title={'About ' + brand}
       >
         <Info size={19} />
       </button>
@@ -177,10 +177,10 @@ export function Row({
     >
       {feature ? (
         <span className="photo-thumb" title={feature.subject + ' · ' + photos[feature.id].caption}>
-          <Photograph id={feature.id} small alt="" fallback={<TrainArt group={unitArt(t)} />} />
+          <Photograph id={feature.id} small alt="" fallback={<TrainArt group={t.group} />} />
         </span>
       ) : art ? (
-        <TrainArt group={unitArt(t)} />
+        <TrainArt group={t.group} />
       ) : (
         <i className="side-marker" />
       )}
@@ -237,7 +237,9 @@ export function StationRow({
       <span className="body">
         <strong>{name(code)}</strong>
         <span>
-          {[stationRole(code), data[5] || data[3]].filter(Boolean).join(' · ') || 'Railway station'}
+          {[stationRole(code), data[5] ? data[5] + ' Division' : data[3]]
+            .filter(Boolean)
+            .join(' · ') || 'Railway station'}
         </span>
       </span>
       <span className="station-suffix">{meta ?? code}</span>

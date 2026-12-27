@@ -312,10 +312,7 @@ function livery(train: Train, night: boolean, reverse = false) {
     changes.set(0x08327a, 0x34404c)
   }
   if (drivingCar(train) === 'memu') changes.set(0xbb245b, 0x125ba6)
-  if (['TEJ', 'AMTB'].includes(train.cat) || ['12951', '12952'].includes(train.num))
-    changes.set(0xd83535, 0xf47c2d)
-  else if (train.group === 2) changes.set(0xd83535, 0x3576bf)
-  else if (train.cat === 'GBR') changes.set(0xd83535, 0x338958)
+  if (train.group === 2) changes.set(0xd83535, 0x3576bf)
   if (night) {
     changes.set(0x174265, -0xfcb66b)
     changes.set(0x193951, -0xffdb9c)
@@ -384,21 +381,12 @@ function detailed(train: Train, night: boolean, library: Vehicles) {
     for (const side of [1, -1]) {
       lettering(
         first,
-        side > 0 ? 'भारतीय रेल' : 'INDIAN RAILWAYS',
+        side > 0 ? 'বাংলাদেশ রেলওয়ে' : 'BANGLADESH RAILWAY',
         6.25,
         1.08,
         [side * 1.683, 0, 2.933],
         side,
         '#172a40',
-      )
-      lettering(
-        first,
-        key === 'wap5' ? 'WAP-5' : 'WAP-7',
-        2.55,
-        0.44,
-        [side * 1.71, 0, 2.06],
-        side,
-        '#fff6e0',
       )
     }
   } else if (key === 'vande') {

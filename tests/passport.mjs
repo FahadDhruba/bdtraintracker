@@ -63,6 +63,7 @@ export async function passportChecks({
   snap,
   checkTicket,
   phone,
+  origin,
 }) {
   const trips = () => page.evaluate(() => JSON.parse(localStorage.getItem('tr24:passport:v1')))
   const form = '.passport-form'
@@ -81,13 +82,13 @@ export async function passportChecks({
   await click('.main-tabs button:has-text("Saved")')
   await click('.passport-link')
   await visible('.passport-cover.empty')
-  await open('?train=22691')
+  await open('?train=701')
   await visible('.log-ride')
   await snap('passport-train')
   await click('.log-ride')
   const to = loc(form + ' label:has-text("Got off") select')
-  const sc = await to.locator('option:has-text("(SC)")').getAttribute('value')
-  await to.selectOption(sc)
+  const airport = await to.locator('option:has-text("(DAP)")').getAttribute('value')
+  await to.selectOption(airport)
   await loc(form + ' input').fill('2026-12-31')
   assert(await loc(form + ' [type="submit"]').isDisabled())
   await loc(form + ' input').fill('2025-12-31')
@@ -95,18 +96,18 @@ export async function passportChecks({
   await snap('passport-form')
   await submit()
   await visible('.passport-row')
-  assert.equal((await trips())[0].stops.at(-1), 'SC')
+  assert.equal((await trips())[0].stops.at(-1), 'DAP')
   assert.match(await loc('.passport-cover').textContent(), /1 journey.*2 stations/)
-  await add('16511', '2026-03-04')
-  await add('16512', '2026-03-08')
-  await add('16236', '2026-10-21')
+  await add('717', '2026-03-04')
+  await add('718', '2026-03-08')
+  await add('759', '2026-10-21')
   assert.equal((await trips()).length, 4)
   await open('?passport=1')
   const period = loc('.passport-cover select')
   await period.selectOption('2026')
   await visible('.passport-cover:has-text("3 journeys")')
   const count = await loc('.passport-cover p').textContent()
-  assert.match(count, /3 journeys.*4 stations/)
+  assert.match(count, /3 journeys.*3 stations/)
   await page.waitForFunction(
     () => document.querySelector('.map-ink') && !document.querySelector('.data-stage'),
   )
@@ -130,12 +131,12 @@ export async function passportChecks({
   await click('.passport-actions .secondary')
   await visible('img.rail-ticket')
   assert.equal(await loc('.passport-options select').inputValue(), '2026')
-  assert.doesNotMatch(await loc('img.rail-ticket').getAttribute('alt'), /SBC|MYS|CLT/)
+  assert.doesNotMatch(await loc('img.rail-ticket').getAttribute('alt'), /DHA|SYL|RAJ/)
   await checkTicket(
     'img.rail-ticket',
     '.railTicket a[download]',
-    'TrainRadar-2026-Rail-Passport.png',
-    'https://trainradar.co.in/?passport=1',
+    'BD-Rail-Map-2026-Rail-Passport.png',
+    origin + '/?passport=1',
     'passport-ticket',
   )
   await snap('passport-share')
@@ -155,12 +156,12 @@ export async function passportChecks({
     assert.equal(await page.evaluate(() => window.copiedImage), 'image/png')
   }
   await click('.passport-options input')
-  await visible('img.rail-ticket[alt*="MYS"]')
+  await visible('img.rail-ticket[alt*="SYL"]')
   await loc('.passport-options select').selectOption('2025')
   await visible('img.rail-ticket[alt*="2025"]')
   assert.equal(await loc('.passport-options input').isChecked(), false)
   await click('[aria-label="Close menu"]')
-  await add('16236', '2026-10-21')
+  await add('759', '2026-10-21')
   await visible(form + ' [role="alert"]')
   assert.equal((await trips()).length, 4)
   await click('[aria-label="Close menu"]')
@@ -190,7 +191,7 @@ export async function passportChecks({
         write.call(this, key, value)
       }
     })
-    await add('16511', '2026-07-04')
+    await add('717', '2026-07-04')
     await visible('.passport-form [role="alert"]:has-text("storage")')
     assert.equal((await trips()).length, 3)
   }

@@ -4,7 +4,7 @@ import catalog from './imagery.json'
 // Two versions of real, north-up, optical imagery. Prefer our local 2025
 // Copernicus coverage. Elsewhere, use the CC BY 4.0 2016 layer only. No keys,
 // offline packs, or requests for an entire route. Cache just a few nearby tiles.
-const available = new Set(catalog)
+const available = new Set<number>(catalog)
 const publicWMTS = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/'
 export const opticalWidth = 6800
 

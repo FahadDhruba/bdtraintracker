@@ -1,5 +1,6 @@
 import {
   groups,
+  shortDistance,
   name,
   point,
   stations,
@@ -150,19 +151,14 @@ function stationSymbol(
 const font = (weight: number, size: number) =>
   weight + ' ' + size + 'px "Inter Variable",system-ui,sans-serif'
 const smallPlaces = new Set([
-  'New Delhi',
-  'Mumbai',
-  'Kolkata',
-  'Bengaluru',
-  'Chennai',
-  'Hyderabad',
-  'Ahmedabad',
-  'Guwahati',
-  'Kochi',
-  'Jaipur',
-  'Srinagar',
-  'Kathmandu',
   'Dhaka',
+  'Chattogram',
+  'Khulna',
+  'Rajshahi',
+  'Sylhet',
+  "Cox's Bazar",
+  'Kolkata',
+  'Guwahati',
 ])
 export function railInk(canvas: HTMLCanvasElement, view: Projection, opts: Ink) {
   const { width: w, height: h, project, bounds, zoom: z, bearing: north } = view
@@ -273,18 +269,12 @@ export function railInk(canvas: HTMLCanvasElement, view: Projection, opts: Ink) 
   }
   const matches = placeMatches(points, { width: w, height: h, zoom: z, mobile, selected: focus })
   for (const { x, y, size } of matches) room(x, y, size * 0.65, size * 0.61, true)
-  if (z < 5.65 && opts.labels) {
+  // Country names sit between the network and the street scale, where the
+  // local border labels take over.
+  if (z < 7 && opts.labels) {
     for (const [lon, lat, title, sea] of regions) {
-      if (title === 'INDIA' && z > 5) continue
-      if (z < 2.7 && sea && title !== 'Indian Ocean') continue
-      if (z < 2.45 && ['AFGHANISTAN', 'MYANMAR', 'PAKISTAN'].includes(title)) continue
-      if (
-        mobile &&
-        z < 3.7 &&
-        ['BHUTAN', 'AFGHANISTAN', 'MYANMAR', 'PAKISTAN', 'TAJIKISTAN'].includes(title)
-      )
-        continue
-      if (z < 3.3 && ['BHUTAN', 'NEPAL', 'BANGLADESH', 'SRI LANKA'].includes(title)) continue
+      if (title === 'BANGLADESH' && z > 5) continue
+      if (mobile && z < 5 && ['BHUTAN', 'NEPAL'].includes(title)) continue
       const { x, y } = project([lon, lat])
       c.font = sea
         ? 'italic ' + (mobile || z < 3.5 ? 12 : 16) + 'px Georgia'
@@ -297,8 +287,10 @@ export function railInk(canvas: HTMLCanvasElement, view: Projection, opts: Ink) 
       } else label(title, x, y, dark ? '#a1aec6' : '#776d81', 3)
     }
     c.letterSpacing = '0px'
+  }
+  if (z < 5.65 && opts.labels) {
     for (const [lon, lat, title, min] of labels) {
-      if (z < 2.8 || z < (min || 0) || (mobile && z < 3.9 && !smallPlaces.has(title))) continue
+      if (z < (min || 0) || (mobile && z < 5 && !smallPlaces.has(title))) continue
       const { x, y } = project([lon, lat])
       if (!onScreen(x, y)) continue
       c.font = font(620, mobile ? 11 : 13)
@@ -325,20 +317,6 @@ export function railInk(canvas: HTMLCanvasElement, view: Projection, opts: Ink) 
         label(title, x + dx, y + dy)
         break
       }
-    }
-  }
-  if (z >= 4 && z < 8.5 && opts.labels) {
-    for (const [lon, lat, title] of [
-      [77.8, 35.55, 'LADAKH'],
-      [74.5, 33.4, 'JAMMU & KASHMIR'],
-    ] as const) {
-      if (z < 5.3 && title !== 'LADAKH') continue
-      const { x, y } = project([lon, lat])
-      c.letterSpacing = '1px'
-      c.font = font(630, 10)
-      if (room(x, y, c.measureText(title).width, 16))
-        label(title, x, y, dark ? '#acb3cc' : '#796f85')
-      c.letterSpacing = '0px'
     }
   }
   for (const { x, y, label: title } of opts.captions) {
@@ -528,7 +506,7 @@ export function railInk(canvas: HTMLCanvasElement, view: Projection, opts: Ink) 
   if (over) symbol(over.point.train, over.x, over.y, over.size * 1.28, over.neighbours.length + 1)
   if (!opts.filtered)
     for (const s of opts.runs) {
-      if (s.id === sel?.id || z < 2.5 || (s.train.group === 5 && z < 6.1)) continue
+      if (s.id === sel?.id || (shortDistance(s.train) && z < 6.1)) continue
       if (!visible(s.position)) continue
       const r = z > 11 && !s.halt ? run(s.train, s.day, opts.now, s.fix) : s
       const { x, y } = project(r.position)

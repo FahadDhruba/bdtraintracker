@@ -626,6 +626,13 @@
     grid-template-columns: minmax(0, 1fr) 55px 59px;
   }
 }
+/* Without live reports there is only a booked time. */
+.booked .stop-button,
+.mobile .booked .stop-button,
+.stops-caption.booked,
+.mobile .stops-caption.booked {
+  grid-template-columns: minmax(0, 1fr) 74px;
+}
 
 .station-hero {
   position: relative;

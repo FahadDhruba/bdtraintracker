@@ -1,29 +1,29 @@
-name: Railway correction or story
-description: Improve a train, station, photo, spelling, route or fact.
+name: Wrong time, station or route
+description: Correct a train, station, spelling, off-day or route.
 title: "[Railway] "
 body:
   - type: markdown
     attributes:
       value: |
-        Please use public sources. Leave out tickets, PNRs, private coordinates and information about individual passengers.
+        Please use public sources. Leave out tickets, phone numbers, private coordinates and information about individual passengers.
   - type: input
     id: subject
     attributes:
       label: Train number, station code or route segment
-      placeholder: 12301, HWH, or Howrah to Asansol
+      placeholder: 701, Feni, or Akhaura to Sylhet
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Suggested correction or story
-      description: Give the proposed text and what a tap could open. For timing issues, include the origin date, station and time in IST, and whether the time was scheduled or reported.
+      label: Correction
+      description: Say what the map shows and what is correct. For a time, give the station and say whether it is the booked time or the time the train really came.
     validations:
       required: true
   - type: textarea
     id: source
     attributes:
       label: Evidence or source
-      description: Link a public source and give its date. For photographs, include the original author, source page and licence.
+      description: For example, a station board, a printed timetable or a Bangladesh Railway notice. Give its date.
     validations:
       required: true

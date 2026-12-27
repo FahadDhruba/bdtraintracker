@@ -16,10 +16,10 @@ export function borderLabels(map: GLMap, index: CountryIndex): Caption[] {
     [left, 72],
     [w, bottom],
   ]
-  if (!map.queryRenderedFeatures([clip[0], clip[1]], { layers: ['india-outline'] }).length)
+  if (!map.queryRenderedFeatures([clip[0], clip[1]], { layers: ['country-outline'] }).length)
     return []
   const inside = (x: number, y: number) =>
-    map.queryRenderedFeatures([x, y], { layers: ['india-base'] }).length > 0
+    map.queryRenderedFeatures([x, y], { layers: ['country-base'] }).length > 0
   const candidates: { x: number; y: number; score: number; inner: boolean }[] = []
   for (let y = 89; y < bottom - 12; y += 44) {
     for (let x = left + 60; x < w - 60; x += 68) {
@@ -31,7 +31,7 @@ export function borderLabels(map: GLMap, index: CountryIndex): Caption[] {
             [x - 53, y - 12],
             [x + 53, y + 12],
           ],
-          { layers: ['india-outline', 'places'] },
+          { layers: ['country-outline', 'places'] },
         ).length
       )
         continue
@@ -75,7 +75,7 @@ export function borderLabels(map: GLMap, index: CountryIndex): Caption[] {
   }
   return neighbor
     ? [
-        { ...a, label: 'INDIA' },
+        { ...a, label: 'BANGLADESH' },
         { ...b, label: neighbor.toUpperCase() },
       ]
     : []

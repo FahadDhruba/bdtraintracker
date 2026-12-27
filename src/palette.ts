@@ -68,7 +68,7 @@ function tint(layer: string, key: string, value: unknown) {
   if (layer === 'ties' && key === 'line-color') return '#314057'
   return tone(value)
 }
-for (const source of ['land', 'india', 'world', 'states'] as const) {
+for (const source of ['land', 'country', 'edge', 'world', 'states'] as const) {
   const spec = style.sources[source]
   if (spec.type === 'geojson') spec.data = overview(source === 'world' ? 'borders' : source)
 }

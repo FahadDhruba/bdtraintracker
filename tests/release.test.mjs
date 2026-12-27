@@ -1,12 +1,10 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { checkPublic, fileIssues, missingLinks } from '../scripts/check-public.mjs'
-import { setup, previewShape, verifyPack } from '../scripts/setup-map.mjs'
-const file = (name) => readFileSync(new URL('../public/data/' + name, import.meta.url))
 
 test('private working files and embedded local details stay out of the public tree', () => {
   const content = Buffer.from('ordinary project text')
@@ -15,7 +13,6 @@ test('private working files and embedded local details stay out of the public tr
     'art/sample.blend',
     'wrangler.jsonc',
     'docs/launch/draft.md',
-    'public/data/boundaries.bin',
     'nested/.npmrc',
     'backup.tar.gz',
     'release/notes.md',
@@ -34,7 +31,7 @@ test('private working files and embedded local details stay out of the public tr
 })
 
 test('the sharing check catches a sensitive staged copy without printing its value', () => {
-  const root = mkdtempSync(join(tmpdir(), 'trainradar-git-test-'))
+  const root = mkdtempSync(join(tmpdir(), 'rail-map-git-test-'))
   try {
     const git = (...args) => execFileSync('git', args, { cwd: root })
     git('init', '-q')
@@ -73,81 +70,4 @@ test('documentation links must match the case and paths that Git publishes', () 
     '../assets/vanished.png',
     '../src/ui/about.tsx',
   ])
-})
-
-test('map setup rejects corrupted bytes before writing any layers', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'trainradar-map-test-'))
-  try {
-    mkdirSync(join(dir, 'public/data'), { recursive: true })
-    mkdirSync(join(dir, 'src'))
-    assert.throws(() => verifyPack('boundaries.bin', Buffer.from('bad')), /checksum/)
-    await assert.rejects(setup(dir, ['--check']), /setup:map/)
-    writeFileSync(join(dir, 'boundaries.bin'), file('boundaries.bin'))
-    writeFileSync(join(dir, 'neighbours.bin'), Buffer.from('corrupted'))
-    await assert.rejects(setup(dir, ['--from', dir]), /checksum/)
-    assert.equal(existsSync(join(dir, 'public/data/boundaries.bin')), false)
-    writeFileSync(join(dir, 'neighbours.bin'), file('neighbours.bin'))
-    await setup(dir, ['--from', dir])
-    await setup(dir, ['--check'])
-    const read = (path) => JSON.parse(readFileSync(join(dir, path), 'utf8'))
-    const india = read('public/data/india.geojson')
-    assert.equal(india.type, 'MultiPolygon')
-    assert.deepEqual(
-      india.coordinates.flat(2).map(([x, y]) => [x, y]),
-      JSON.parse(file('india.geojson'))
-        .coordinates.flat(2)
-        .map(([x, y]) => [+x.toFixed(4), +y.toFixed(4)]),
-    )
-    for (const paths of Object.values(read('src/overview.json'))) {
-      assert(
-        paths.length > 0 && paths.every((line) => line.length >= 4 && line.every(Number.isFinite)),
-      )
-    }
-    const preview = join(dir, 'src/overview.json')
-    writeFileSync(preview, 'local edits')
-    await setup(dir, [])
-    assert.equal(readFileSync(preview, 'utf8'), 'local edits')
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-})
-
-test('the overview joins short adjoining lines and preserves junctions', () => {
-  const first = [80, 0],
-    branch = [80.2, 0]
-  const geometry = (coordinates) => ({ type: 'MultiLineString', coordinates })
-  const joined = previewShape(
-    geometry([
-      [first, branch],
-      [[80.4, 0], branch],
-    ]),
-    1,
-  )
-  assert.equal(joined.length, 1)
-  assert.deepEqual(
-    joined[0].filter((_, i) => i % 2 === 0).sort((a, b) => a - b),
-    [0, 40],
-  )
-  const junction = previewShape(
-    geometry([
-      [branch, [81, 0]],
-      [branch, [80.2, 1]],
-      [branch, [79, 0]],
-    ]),
-    1,
-  )
-  assert.equal(junction.length, 3)
-})
-
-test('the preview and flat map use the same Mercator origin', () => {
-  const shape = {
-    type: 'MultiLineString',
-    coordinates: [
-      [
-        [80, 0],
-        [81, 0],
-      ],
-    ],
-  }
-  assert.deepEqual(previewShape(shape, 1), [[0, -2400, 100, -2400]])
 })

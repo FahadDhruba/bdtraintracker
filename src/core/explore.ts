@@ -5,6 +5,7 @@ import {
   stationTrains,
   trains,
   numbered,
+  shortDistance,
   stations,
   point,
   type Train,
@@ -19,14 +20,12 @@ export function stationMatches(term: string, limit = 8) {
   if (!s) return []
   const words = s.split(' ')
   const major: Record<string, string[]> = {
-    bengaluru: ['SBC', 'SMVB', 'YPR', 'BNC'],
-    bangalore: ['SBC', 'SMVB', 'YPR', 'BNC'],
-    mumbai: ['CSMT', 'MMCT', 'CCG', 'LTT', 'BDTS'],
-    delhi: ['NDLS', 'DLI', 'NZM', 'ANVT'],
-    kolkata: ['HWH', 'SDAH', 'KOAA', 'SHM'],
-    chennai: ['MAS', 'MS', 'MSB', 'MASS'],
-    hyderabad: ['SC', 'HYB', 'KCG'],
-    goa: ['MAO', 'VSG'],
+    dhaka: ['DHA', 'DAP'],
+    chattogram: ['CTG', 'SLS'],
+    chittagong: ['CTG', 'SLS'],
+    sirajganj: ['SBZ', 'SMM', 'SRY'],
+    ishwardi: ['ISW', 'IBP'],
+    bhanga: ['BHA', 'BHJ'],
   }
   const rank = (code: string, q: string) => {
     const pinned = major[s]?.indexOf(code)
@@ -143,15 +142,11 @@ export function board(code: string, ts: number, fixes: Fixes, early = 20, late =
   }
   return all.sort((a, b) => a.at - b.at)
 }
-export type StationTraffic = 'mainline' | 'suburban' | 'all'
+export type StationTraffic = 'intercity' | 'local' | 'all'
 export function stationActivity(day: number, services = trains) {
-  const counts = new Map<
-    string,
-    { code: string; mainline: number; suburban: number; all: number }
-  >()
+  const counts = new Map<string, { code: string; intercity: number; local: number; all: number }>()
   for (const t of services) {
-    if (t.cat === 'PEXP') continue
-    const type = t.group === 5 || t.motionClass === 'EMU' ? 'suburban' : 'mainline'
+    const type = shortDistance(t) ? 'local' : 'intercity'
     // One scheduled call, counted on its local arrival date even if departure
     // is after midnight. Origins use the departure date.
     for (let i = 0; i < t.stops.length; i++) {
@@ -159,7 +154,7 @@ export function stationActivity(day: number, services = trains) {
       if (!enabled(t, day - Math.floor((i === 0 ? dep : arr) / 1440))) continue
       let entry = counts.get(code)
       if (!entry) {
-        entry = { code, mainline: 0, suburban: 0, all: 0 }
+        entry = { code, intercity: 0, local: 0, all: 0 }
         counts.set(code, entry)
       }
       entry[type]++
@@ -168,7 +163,7 @@ export function stationActivity(day: number, services = trains) {
   }
   return [...counts.values()]
 }
-export function busiestStations(day: number, traffic: StationTraffic = 'mainline') {
+export function busiestStations(day: number, traffic: StationTraffic = 'intercity') {
   return stationActivity(day)
     .filter((s) => s[traffic] > 0)
     .sort((a, b) => b[traffic] - a[traffic] || a.code.localeCompare(b.code))
@@ -306,45 +301,33 @@ export function spottingScore(v: Visit, ts: number) {
   return Math.max(0, (ts - v.until) / MIN, (v.at - ts) / MIN) + (v.distance || 0) * 3
 }
 export const pickOfTheDay = [
-  '20608',
-  '20607',
-  '22439',
-  '22440',
-  '22691',
-  '22692',
-  '12951',
-  '12952',
-  '12049',
-  '12050',
-  '12627',
-  '12628',
-  '27421',
-  '27422',
-  '11015',
-  '11016',
-  '12301',
-  '12302',
-  '12259',
-  '12260',
-  '12841',
-  '12842',
-  '22119',
-  '22120',
-  '12007',
-  '12008',
-  '20901',
-  '20902',
-  '22435',
-  '22436',
-  '12423',
-  '12424',
+  '701',
+  '702',
+  '787',
+  '788',
+  '813',
+  '814',
+  '815',
+  '816',
+  '791',
+  '792',
+  '709',
+  '710',
+  '793',
+  '794',
+  '825',
+  '826',
+  '797',
+  '798',
+  '763',
+  '764',
 ]
 export function highlights(runs: Run[]) {
   const chosen: Run[] = [],
     categories = new Set<string>(),
     nums = new Set<string>()
   const ranked = runs
-    .filter((r) => r.train.group !== 5)
+    .filter((r) => !shortDistance(r.train))
     .map((r) => {
       const i = pickOfTheDay.indexOf(r.train.num)
       const rank =

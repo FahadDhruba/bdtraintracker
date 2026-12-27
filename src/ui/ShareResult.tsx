@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Copy, Download, Share, X } from 'lucide-react'
 import { dayString, dayLabel } from '../core/time'
 import { cycle, hintLabel, puzzleLink } from '../core/mystery'
+import { site, fileName } from '../core/site'
 import { useApp } from './controller'
 
 type Result = { day: number; score: string; hints: number }
@@ -12,7 +13,7 @@ export function ShareResult({ day, score, hints }: Result) {
   const [failed, setFailed] = useState(false)
   const [card, setCard] = useState<{ url: string; file: File }>()
   const url = puzzleLink(day)
-  const title = 'Mystery station · TrainRadar'
+  const title = 'Mystery station · ' + site.name
   const text =
     '🚆 ' +
     title +
@@ -35,7 +36,7 @@ export function ShareResult({ day, score, hints }: Result) {
       )
       .then((blob) => {
         if (!active) return
-        const file = new File([blob], 'TrainRadar-mystery-' + dayString(day) + '.png', {
+        const file = new File([blob], fileName + 'mystery-' + dayString(day) + '.png', {
           type: 'image/png',
         })
         src = URL.createObjectURL(file)
@@ -90,7 +91,7 @@ export function ShareResult({ day, score, hints }: Result) {
               <a href={card.url} download={card.file.name} aria-label="Download result preview">
                 <img
                   src={card.url}
-                  alt={'TrainRadar result · ' + score + ' · ' + hintLabel(hints)}
+                  alt={site.name + ' result · ' + score + ' · ' + hintLabel(hints)}
                 />
               </a>
             ) : (

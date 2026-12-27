@@ -14,7 +14,7 @@ import {
   TicketPlus,
   Play,
 } from 'lucide-react'
-import { name, stations, numberFormat, unitArt, numbered } from '../core/catalog'
+import { name, stations, numberFormat, numbered } from '../core/catalog'
 import {
   type Run,
   inProgress,
@@ -31,6 +31,7 @@ import {
 import { route } from '../core/geometry'
 import { duration, relative, clock, fmt, delayLabel, dayLabel, today } from '../core/time'
 import { trainAlbum } from '../core/photos'
+import { features } from '../core/features'
 import { Cover } from './Photos'
 import { TrainArt } from '../TrainArt'
 import { Back, More, iconStyle } from './common'
@@ -44,7 +45,7 @@ export function TrainTitle({ r, compact = false }: { r: Run; compact?: boolean }
   const images = compact ? [] : trainAlbum(r.train)
   return (
     <div className={'train-title' + (compact ? ' compact' : '')} style={iconStyle(r.train)}>
-      {images.length ? <Cover frames={images} small /> : <TrainArt group={unitArt(r.train)} />}
+      {images.length ? <Cover frames={images} small /> : <TrainArt group={r.train.group} />}
       <div className="body">
         <div className="train-id">
           <b className="service">{r.train.num}</b>
@@ -171,7 +172,7 @@ function Journey({ r }: { r: Run }) {
               'No departure listed for ' + dayLabel(r.day) + '.'
             )}{' '}
             <a href={enquiryUrl} target="_blank" rel="noreferrer">
-              Check NTES
+              Check with Bangladesh Railway
             </a>
           </span>
         </p>
@@ -180,9 +181,9 @@ function Journey({ r }: { r: Run }) {
         <p className="notice">
           <TriangleAlert size={16} />{' '}
           {r.fix?.plannedCancellation
-            ? 'Cancelled under the winter timetable. Check NTES for reinstatement.'
+            ? 'Withdrawn on this date. Check with Bangladesh Railway.'
             : r.fix?.disputed
-              ? 'Conflicting reports. Check this run on NTES.'
+              ? 'Conflicting reports. Check with Bangladesh Railway.'
               : 'This run was reported cancelled.'}
         </p>
       )}
@@ -190,7 +191,7 @@ function Journey({ r }: { r: Run }) {
         <p className="notice">
           <Clock3 size={16} />
           <span>
-            Rescheduled to {dayLabel(r.day + Math.floor(fromMinute / 1440))} · {clock(revised)} IST
+            Rescheduled to {dayLabel(r.day + Math.floor(fromMinute / 1440))} · {clock(revised)} BST
           </span>
         </p>
       )}
@@ -204,7 +205,7 @@ function Journey({ r }: { r: Run }) {
         <p className="notice">
           <TriangleAlert size={16} />
           {r.fix.changedRoute === 'diverted' ? 'Diverted' : 'Partially cancelled'}. Showing the
-          booked stops only. Verify the route on NTES.
+          booked stops only. Verify the route with Bangladesh Railway.
         </p>
       )}
       {(first > 0 || last < stops.length - 1) && (
@@ -310,14 +311,16 @@ function Journey({ r }: { r: Run }) {
           <Navigation fill={a.follow ? 'currentColor' : 'none'} />{' '}
           {a.follow ? 'Following' : 'Follow'}
         </button>
-        <button
-          disabled={a.waitingForRide || hiddenPosition(r)}
-          aria-busy={a.waitingForRide}
-          className="solid"
-          onClick={() => a.ride()}
-        >
-          {a.waitingForRide ? <RefreshCw className="spin" /> : <Box />} Ride 3D
-        </button>
+        {features.rides && (
+          <button
+            disabled={a.waitingForRide || hiddenPosition(r)}
+            aria-busy={a.waitingForRide}
+            className="solid"
+            onClick={() => a.ride()}
+          >
+            {a.waitingForRide ? <RefreshCw className="spin" /> : <Box />} Ride 3D
+          </button>
+        )}
       </div>
       {a.spotlight && (
         <button className="wide-link" onClick={() => a.openStation(a.spotlight)}>
@@ -337,16 +340,16 @@ function Journey({ r }: { r: Run }) {
       {a.updates.unavailable && !cancelled && !unlisted && a.clock.live && (
         <p className="notice">
           <TriangleAlert size={16} />
-          Service changes may be missing. Check NTES.
+          Service changes may be missing.
         </p>
       )}
       <div className="report">
         {unlisted ? (
           <span>Usual route and times only</span>
         ) : r.fix?.plannedCancellation ? (
-          <span>Winter timetable · planned cancellation</span>
+          <span>Planned cancellation</span>
         ) : r.fix?.plannedRoute ? (
-          <span>Planned route change · check NTES</span>
+          <span>Planned route change</span>
         ) : r.fix?.bulletin ? (
           <span className="report-source">
             {revised !== undefined
@@ -354,7 +357,7 @@ function Journey({ r }: { r: Run }) {
                 ? 'Departure unconfirmed · '
                 : 'Revised estimate · '
               : 'Service notice · '}
-            <time dateTime={new Date(r.fix.stamp).toISOString()}>{clock(r.fix.stamp)} IST</time>
+            <time dateTime={new Date(r.fix.stamp).toISOString()}>{clock(r.fix.stamp)} BST</time>
           </span>
         ) : loading ? (
           <>
@@ -363,14 +366,14 @@ function Journey({ r }: { r: Run }) {
         ) : failure?.changed ? (
           <>
             <TriangleAlert size={13} />
-            <span>Route mismatch · verify stops on NTES</span>
+            <span>Route mismatch · verify the stops</span>
           </>
         ) : r.fix && evidenceTime !== undefined ? (
           <>
             <i className={report ? 'pulse' : 'soft-dot'} />{' '}
             <span
               className="report-source"
-              title={'Train status via Loko · Source updated ' + clock(r.fix.stamp) + ' IST'}
+              title={'Train status · Source updated ' + clock(r.fix.stamp) + ' BST'}
             >
               {cancelled
                 ? 'Cancellation update'
@@ -393,7 +396,7 @@ function Journey({ r }: { r: Run }) {
               {' · '}
               <time dateTime={new Date(evidenceTime).toISOString()}>
                 {today(evidenceTime) !== today(a.now) && dayLabel(today(evidenceTime)) + ' '}
-                {clock(evidenceTime)} IST
+                {clock(evidenceTime)} BST
               </time>
             </span>
           </>
@@ -407,7 +410,7 @@ function Journey({ r }: { r: Run }) {
                   ? 'Regional timetable'
                   : failure
                     ? 'No fresh report · estimated'
-                    : 'Estimated · timetable & past runs'}
+                    : 'Estimated from the timetable'}
             </span>
           </>
         )}
@@ -458,17 +461,17 @@ function StopTable({ r }: { r: Run }) {
         : 'Next'
   return (
     <div>
-      <div className="stops-caption">
+      <div className={'stops-caption' + (features.reports ? '' : ' booked')}>
         <span>{stops.length} stations</span>
         <span>Schedule</span>
-        <span>{clockHeading(r, recent)}</span>
+        {features.reports && <span>{clockHeading(r, recent)}</span>}
       </div>
       {startRow > 0 && (
         <button className="more earlier" onClick={() => setPast(true)}>
           <ChevronUp size={15} /> Show {startRow} earlier stops
         </button>
       )}
-      <div className="time-list">
+      <div className={'time-list' + (features.reports ? '' : ' booked')}>
         {stops.slice(startRow, startRow + limit).map(([code, arr, dep], index) => {
           const i = startRow + index
           const c = r.fix?.calls[i]
@@ -524,21 +527,23 @@ function StopTable({ r }: { r: Run }) {
                   {readable(scheduled)}
                   <small>{arrival ? 'Arr' : 'Dep'}</small>
                 </span>
-                <span className={'runtime ' + (measured ? 'confirmed' : '')}>
-                  {c?.skipped ? (
-                    'Skipped'
-                  ) : inactive ? (
-                    '—'
-                  ) : (
-                    <>
-                      {measured ? fmt(running) : readable(running)}
-                      <small className={delayTone(delay)}>
-                        {measured ? '✓ ' : ''}
-                        {delayLabel(delay, true)}
-                      </small>
-                    </>
-                  )}
-                </span>
+                {features.reports && (
+                  <span className={'runtime ' + (measured ? 'confirmed' : '')}>
+                    {c?.skipped ? (
+                      'Skipped'
+                    ) : inactive ? (
+                      '—'
+                    ) : (
+                      <>
+                        {measured ? fmt(running) : readable(running)}
+                        <small className={delayTone(delay)}>
+                          {measured ? '✓ ' : ''}
+                          {delayLabel(delay, true)}
+                        </small>
+                      </>
+                    )}
+                  </span>
+                )}
               </button>
               {open && (
                 <div className="stop-more">
@@ -549,9 +554,12 @@ function StopTable({ r }: { r: Run }) {
                       <>
                         <span>Arrival</span>
                         <b>
-                          {fmt(c?.scheduledArrival ?? arr)} →{' '}
-                          {c?.arrived ? fmt(c.arrival!) : readable(r.times[2 * i])}{' '}
-                          {c?.arrived ? 'reported' : 'expected'}
+                          {fmt(c?.scheduledArrival ?? arr)}
+                          {features.reports &&
+                            ' → ' +
+                              (c?.arrived
+                                ? fmt(c.arrival!) + ' reported'
+                                : readable(r.times[2 * i]) + ' expected')}
                         </b>
                       </>
                     )}
@@ -559,9 +567,12 @@ function StopTable({ r }: { r: Run }) {
                       <>
                         <span>Departure</span>
                         <b>
-                          {fmt(c?.scheduledDeparture ?? dep)} →{' '}
-                          {c?.departed ? fmt(c.departure!) : readable(r.times[2 * i + 1])}{' '}
-                          {c?.departed ? 'reported' : 'expected'}
+                          {fmt(c?.scheduledDeparture ?? dep)}
+                          {features.reports &&
+                            ' → ' +
+                              (c?.departed
+                                ? fmt(c.departure!) + ' reported'
+                                : readable(r.times[2 * i + 1]) + ' expected')}
                         </b>
                       </>
                     )}
@@ -596,10 +607,11 @@ function StopTable({ r }: { r: Run }) {
       </div>
       <More count={stops.length - limit - startRow} onClick={() => setLimit((v) => v + 40)} />
       <p className="note">
-        Times in IST. A check mark means a reported time. Other times use the timetable, past runs
-        or the latest prediction.
+        {features.reports
+          ? 'Times in BST. A check mark means a reported time. Other times use the timetable or the latest prediction.'
+          : 'Times in BST, from the timetable. Delays aren’t shown yet.'}
       </p>
-      <SourceLink href={enquiryUrl}>Check National Train Enquiry System</SourceLink>
+      <SourceLink href={enquiryUrl}>Bangladesh Railway</SourceLink>
     </div>
   )
 }
@@ -615,8 +627,7 @@ export function TrainPanel() {
         id={r.train.num}
         close
         action={
-          !r.train.external &&
-          r.train.group !== 7 && (
+          !r.train.external && (
             <button
               className="text-btn log-ride"
               title="Add to Rail Passport"
@@ -637,18 +648,20 @@ export function TrainPanel() {
             ['equipment', 'Train & coaches'],
             ['stats', 'Stats'],
           ] as const
-        ).map(([id, label]) => (
-          <button
-            className={id === tab ? 'chosen' : ''}
-            key={id}
-            onClick={() => {
-              a.setRouteTab(id)
-              if (a.small) a.setSnap('full')
-            }}
-          >
-            {label}
-          </button>
-        ))}
+        )
+          .filter(([id]) => id !== 'equipment' || features.equipment)
+          .map(([id, label]) => (
+            <button
+              className={id === tab ? 'chosen' : ''}
+              key={id}
+              onClick={() => {
+                a.setRouteTab(id)
+                if (a.small) a.setSnap('full')
+              }}
+            >
+              {label}
+            </button>
+          ))}
       </nav>
       {tab === 'stops' ? (
         <>

@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { read } from './data.mjs'
-import { installNetwork, asof, numbered, stations, stationPriority } from '../src/core/catalog.ts'
 import { compareDelays, recentDelays, delayPins, validArchive } from '../src/core/delays.ts'
 import { start, today, weekday, MIN, DAY } from '../src/core/time.ts'
 
@@ -57,13 +55,7 @@ test('a checked board counts only fresh outcomes matched to this arrival and ori
     { eta: now, checked: now - MIN },
   ])
     assert.deepEqual(score(invalid), [1, 0, 0, 0, 0, 0, 0, []])
-  for (const excluded of [
-    { days: 0 },
-    { regional: ['wr'] },
-    { group: 7 },
-    { group: 5 },
-    { motionClass: 'EMU' },
-  ])
+  for (const excluded of [{ days: 0 }, { regional: ['wr'] }, { group: 2 }, { group: 3 }])
     assert.equal(score({}, excluded)[0], 0)
   assert.equal(score({}, {}, scheduled + 120 * MIN)[0], 0)
   assert.equal(score({}, {}, scheduled - 1)[0], 0)
@@ -88,54 +80,29 @@ test('a checked board counts only fresh outcomes matched to this arrival and ori
   assert.equal(recentDelays('B', now + DAY, [nextDay], profiles, [overnight])[4], 1)
 })
 
-test('every archived percentage, example and map rating traces to the installed timetable', () => {
-  installNetwork(read('services'))
-  const a = read('station-delays')
-  assert(validArchive(a, asof))
-  assert(!validArchive(a, 'unrelated timetable'))
-  assert(!validArchive({ ...a, dates: a.dates.toReversed() }, asof))
-  assert(!validArchive({ ...a, stations: { NDLS: a.stations.NDLS.slice(1) } }, asof))
-  assert(!validArchive({ ...a, stations: { NDLS: Array(7).fill(null) } }, asof))
-  assert.equal(a.timetable, asof)
-  assert.equal(a.dates.length, 7)
-  assert.equal(Date.parse(a.throughDate) + DAY, Date.parse(a.dates[0]))
-  assert.ok(Date.parse(a.throughDate) - Date.parse(a.fromDate) >= 20 * DAY)
-  assert.ok(Date.parse(a.sourceDate) >= Date.parse(a.dates.at(-1)) + 2 * DAY)
-  for (const [num, profile] of Object.entries(a.profiles)) {
-    assert.equal(profile.length, numbered.get(num).stops.length)
-    assert.equal(profile[0], null)
-    for (const stat of profile) if (stat) assert(stat[0] >= 3 && stat[1] <= stat[0] && stat[1] >= 0)
+test('an archive is used only with its own timetable, dates and complete weeks', () => {
+  const week = Array.from({ length: 7 }, () => [12, 0, 11, 6, 10, 6, 3, [['701', 715, 42]]])
+  const archive = {
+    timetable: '2026-12-27',
+    fromDate: '2026-11-01',
+    throughDate: '2026-12-01',
+    sourceDate: '2026-12-10',
+    dates: [2, 3, 4, 5, 6, 7, 8].map((d) => '2026-12-0' + d),
+    stations: { DHA: week },
+    profiles: {},
   }
-  for (const [code, week] of Object.entries(a.stations)) {
-    assert(stations[code])
-    assert.equal(week.length, 7)
-    for (const row of week) {
-      const [scheduled, cancelled, reported, late, matched, matchedLate, expected, examples = []] =
-        row
-      assert(scheduled >= cancelled + reported && reported >= late && late >= matchedLate)
-      assert(reported >= matched && matched >= matchedLate && matched >= expected && expected >= 0)
-      assert(examples.length <= 3 && examples.length <= matchedLate)
-      let previous = Infinity
-      for (const [num, due, delay] of examples) {
-        assert(delay > 15 && delay <= previous)
-        assert(
-          numbered
-            .get(num)
-            .stops.some(([s, t], i) => s === code && t === due && a.profiles[num][i]),
-        )
-        previous = delay
-      }
-    }
-  }
-  for (const [index, date] of a.dates.entries()) {
-    assert.equal(Date.parse(date), Date.parse(a.dates[0]) + index * DAY)
-    const pins = delayPins(a, index, stationPriority)
-    assert.ok(pins.length > 500)
-    assert.equal(
-      pins.length,
-      Object.values(a.stations).filter((rows) => compareDelays(rows[index]).level !== 'sparse')
-        .length,
-    )
-    for (const p of pins) assert(p.rate >= 0 && p.rate <= 100 && Number.isFinite(p.diff))
-  }
+  assert(validArchive(archive, '2026-12-27'))
+  assert(!validArchive(archive, '2027-01-01'))
+  for (const patch of [
+    { dates: archive.dates.toReversed() },
+    { dates: archive.dates.slice(1) },
+    { fromDate: '2026-11-20' },
+    { sourceDate: '2026-12-09' },
+    { stations: {} },
+    { stations: { DHA: week.slice(1) } },
+    { stations: { DHA: Array(7).fill(null) } },
+  ])
+    assert(!validArchive({ ...archive, ...patch }, '2026-12-27'), JSON.stringify(patch))
+  const pins = delayPins(archive, 0, [{ code: 'CTG' }, { code: 'DHA' }])
+  assert.deepEqual(pins, [{ code: 'DHA', level: 'high', rate: 60, diff: 30 }])
 })

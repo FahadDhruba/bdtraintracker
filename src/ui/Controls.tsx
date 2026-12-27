@@ -11,13 +11,12 @@ import {
 } from 'lucide-react'
 import { groups, numberFormat } from '../core/catalog'
 import { clock } from '../core/time'
-import { adventures } from '../core/rides'
-import { useApp, type Popup } from './controller'
+import { brand, useApp, type Popup } from './controller'
 import { Wordmark } from '../Wordmark'
 import { SharePanel } from './Share'
 import { PhotoViewer } from './Photos'
 import { Chapters } from './Chapters'
-import { RidePreview, Picture, WindowSeats } from './ExploreIndia'
+import { ScenicRides } from './Rides'
 import { DelayMapTools } from './Delays'
 import { MysteryMapTools, InspectClue } from './Mystery'
 import { PassportMapTools } from './Passport'
@@ -81,9 +80,9 @@ export function MapTop({ loading }: { loading?: number }) {
           <button
             onClick={() => a.show('about')}
             className="mini-brand"
-            aria-label="About TrainRadar"
+            aria-label={'About ' + brand}
           >
-            <img alt="" src="/radar.svg" width="33" height="31" />
+            <img alt="" src="/icon.svg" width="31" height="31" />
           </button>
           <div className="pocket-details">
             <Wordmark />
@@ -116,7 +115,7 @@ export function MapTop({ loading }: { loading?: number }) {
             <Play size={14} fill="currentColor" />
           )}
           <strong>{clock(a.now)}</strong>
-          {!a.small && a.clock.live && <span>IST</span>}
+          {!a.small && a.clock.live && <span>BST</span>}
           {!a.clock.live && <span>{a.clock.rate ? a.clock.rate + '×' : 'Preview'}</span>}
           <ChevronDown size={14} />
         </button>
@@ -142,25 +141,30 @@ export function MapTop({ loading }: { loading?: number }) {
 }
 export function Legend() {
   const a = useApp()
+  // One train type needs no key.
+  if (a.present.length < 2) return null
   return (
     <div className="surface legend" aria-label="Filter by train type">
-      {groups.map((g, i) => (
-        <button
-          key={g.name}
-          onClick={() => a.setOnly(i)}
-          className={
-            a.allowed.length === 1 && a.allowed[0] === i
-              ? 'chosen'
-              : a.allowed.includes(i)
-                ? ''
-                : 'dim'
-          }
-          aria-pressed={a.allowed.length === 1 && a.allowed[0] === i}
-        >
-          <i style={{ background: g.color }} />
-          {g.name}
-        </button>
-      ))}
+      {a.present.map((i) => {
+        const g = groups[i]
+        return (
+          <button
+            key={g.name}
+            onClick={() => a.setOnly(i)}
+            className={
+              a.allowed.length === 1 && a.allowed[0] === i
+                ? 'chosen'
+                : a.allowed.includes(i)
+                  ? ''
+                  : 'dim'
+            }
+            aria-pressed={a.allowed.length === 1 && a.allowed[0] === i}
+          >
+            <i style={{ background: g.color }} />
+            {g.name}
+          </button>
+        )
+      })}
       {a.filtered && (
         <button className="icon" onClick={a.clearFilters} aria-label="Reset filters">
           <X size={15} />
@@ -210,14 +214,13 @@ export function Credit() {
 }
 
 const names: Record<Popup, string> = {
-  invite: 'Share TrainRadar',
+  invite: 'Share ' + brand,
   chapters: 'Along the way',
   scenery: 'About this view',
   photograph: 'Photography',
   clue: 'Photo clue',
   logTrip: 'Add journey',
   railTicket: 'Share ticket',
-  artwork: 'India by rail',
   about: 'About',
   layers: 'Map & appearance',
   filters: 'Filters',
@@ -273,8 +276,6 @@ export function Dialog() {
             <PhotoViewer album={a.album} />
           ) : menu === 'clue' ? (
             <InspectClue key={a.mystery.day} />
-          ) : menu === 'artwork' ? (
-            <Picture />
           ) : menu === 'filters' ? (
             <Filters />
           ) : menu === 'layers' ? (
@@ -288,12 +289,7 @@ export function Dialog() {
           ) : menu === 'shortcuts' ? (
             <Shortcuts />
           ) : menu === 'rides' ? (
-            <>
-              {adventures.map((v, i) => (
-                <RidePreview index={i} key={v.num} />
-              ))}
-              <WindowSeats />
-            </>
+            <ScenicRides />
           ) : menu === 'share' || menu === 'invite' ? (
             <SharePanel />
           ) : null}

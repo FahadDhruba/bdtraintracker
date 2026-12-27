@@ -104,8 +104,8 @@ function initial(p: MapProps) {
   const w = Math.max(220, innerWidth - pad.left - pad.right - 120)
   const h = Math.max(235, innerHeight - pad.top - pad.bottom - 80)
   return {
-    center: [82.6, 22.9] as Point,
-    zoom: Math.max(2.29, Math.log2((Math.min(w / 32.5, h / 34.1) * 360) / 512)),
+    center: [90.35, 23.68] as Point,
+    zoom: Math.max(4.6, Math.log2((Math.min(w / 4.9, h / 6.8) * 360) / 512)),
     padding: pad,
     bearing: 0,
     pitch: 0,
@@ -243,7 +243,9 @@ export function MapStage(props: MapProps) {
         style: palette(s.dark),
         ...initial(s),
         ...saved?.pose,
-        minZoom: 1.25,
+        minZoom: 4,
+        // Boundaries and fallback land cover this part of the world only.
+        maxBounds: [76, 13, 104, 33],
         maxZoom: 20,
         maxPitch: 77,
         renderWorldCopies: false,
@@ -290,21 +292,12 @@ export function MapStage(props: MapProps) {
       neighbours = false
     const refine = () => {
       if (map.current !== m || state.current.three) return
-      const bounds = m.getBounds()
-      if (
-        !detailed &&
-        (m.getZoom() > 5.2 ||
-          bounds.getWest() < 21 ||
-          bounds.getEast() > 146 ||
-          bounds.getNorth() > 59 ||
-          bounds.getSouth() < -12 ||
-          state.current.tracks)
-      ) {
+      if (!detailed && (m.getZoom() > 6.8 || state.current.tracks)) {
         detailed = true
-        readBundle<Outlines>('boundaries', '1')
+        readBundle<Outlines>('boundaries', 'bd2')
           .then((data) => {
             if (map.current !== m) return
-            for (const key of ['india', 'world', 'states', 'land'] as const) {
+            for (const key of ['country', 'edge', 'world', 'states', 'land'] as const) {
               const source = m.getSource(key) as GeoJSONSource | undefined
               if (source) source.setData(decodeShape(data[key]))
             }
@@ -315,7 +308,7 @@ export function MapStage(props: MapProps) {
       }
       if (!neighbours && m.getZoom() >= 6.6) {
         neighbours = true
-        readBundle<typeof countryIndex>('neighbours', '1')
+        readBundle<typeof countryIndex>('neighbours', 'bd1')
           .then((data) => {
             countryIndex = data
             placeBorders()
@@ -507,7 +500,7 @@ export function MapStage(props: MapProps) {
       const n = [5, 2, 1].map((a) => step * a).find((v) => v <= count) || step
       angle = m.getBearing()
       setTilt((old) => (Math.abs(old - angle) > 1 ? angle : old))
-      const label = n < 1000 ? Math.round(n) + ' m' : (n / 1000).toLocaleString('en-IN') + ' km'
+      const label = n < 1000 ? Math.round(n) + ' m' : (n / 1000).toLocaleString('en-GB') + ' km'
       setScale((old) =>
         old?.label === label && Math.abs(old.width - n / mpp) < 2 ? old : { label, width: n / mpp },
       )
@@ -849,7 +842,7 @@ export function MapStage(props: MapProps) {
       <div
         ref={node}
         className={'map-root' + (props.placing ? ' placing' : '')}
-        aria-label="Interactive railway map of India"
+        aria-label="Interactive railway map of Bangladesh"
       />
       <canvas className="map-ink" ref={base} aria-hidden />
       <canvas className="map-ink" ref={indicators} aria-hidden />
@@ -904,7 +897,11 @@ export function MapStage(props: MapProps) {
       <div className="map-controls">
         {!props.three && (
           <div className="surface tool-stack">
-            <button aria-label="Show all India" title="Show all India" onClick={props.home}>
+            <button
+              aria-label="Show all Bangladesh"
+              title="Show all Bangladesh"
+              onClick={props.home}
+            >
               <MapPinned />
             </button>
             {!props.delays && !props.mystery && !props.passport && (

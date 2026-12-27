@@ -2,6 +2,8 @@
 
 Researched 27 December 2026. This plan adapts TrainRadar, which covers India, to Bangladesh Railway (BR).
 
+**Status, 27 December 2026:** Phase 0 is done and most of Phase 1 is done. The app now shows 122 intercity trains. Sections 1 and 2 describe the project before that work. See [what is next](#7-build-phases).
+
 **Recommendation:** first ship an honest timetable map in Bangla and English. Add passenger reports next, and pursue official GPS in parallel. No public BR live feed was found, so live data is the main risk.
 
 ## 1. What the project does now
@@ -125,24 +127,38 @@ We can offer our reports, a corrected timetable, matched track geometry and our 
 
 ## 6. Legal and trust checklist
 
-- [ ] Keep the MIT licence and Sarthak Aggarwal's copyright notice for the code.
-- [ ] Replace the TrainRadar name, logo, artwork, photos and 3D models, or get permission. The two bundled fonts can stay, under their own licence. See [NOTICE.md](../NOTICE.md).
-- [ ] Remove `trainradar.co.in` from links, metadata, share cards and QR codes.
-- [ ] Do not run `setup:map` for the new site. It downloads the Survey of India layer.
-- [ ] Credit OSM. Share adapted OSM rail data under ODbL.
+- [x] Keep the MIT licence and Sarthak Aggarwal's copyright notice for the code.
+- [x] Replace the TrainRadar name, logo, artwork, photos and 3D models, or get permission. The two bundled fonts can stay, under their own licence. See [NOTICE.md](../NOTICE.md).
+- [x] Remove `trainradar.co.in` from links, metadata, share cards and QR codes.
+- [x] Remove the Survey of India layer.
+- [x] Credit OSM. Share adapted OSM rail data under ODbL.
 - [ ] Ask BR about reuse. No reuse licence was seen on the timetable pages.
-- [ ] State clearly: "Not affiliated with Bangladesh Railway."
+- [x] State clearly: "Not affiliated with Bangladesh Railway."
 - [ ] Before collecting GPS, get local legal advice on the [Personal Data Protection Ordinance 2025](https://www.thedailystar.net/tech-startup/news/bangladeshs-personal-data-protection-ordinance-2025-key-takeaways-4015401). Ask for clear consent, keep no user identity, delete raw points quickly and allow an opt-out.
 
 ## 7. Build phases
 
-### Phase 0: clean base
+### Phase 0: clean base (done)
+
+The working name is "BD Rail Map". Choose the public name before launch.
 
 Choose the name. Remove Indian data, photos, stories, branding and Loko. Hide 3D, Mystery Station and delay history behind switches. Replace the border layer. Set UTC+6, and centre the map near 90.3°E, 23.7°N.
 
 **Done when:** the app opens on Bangladesh, with no Indian content and passing tests.
 
-### Phase 1: data
+### Phase 1: data (mostly done)
+
+Done: all running intercity trains from timetable 54, matched to OSM track, with automatic checks.
+
+Still to do:
+
+- [ ] Compare 20 trains with the official times, by a second person.
+- [ ] Confirm trains 809 and 810 (Burimari Express), whose times differ between sources.
+- [ ] Confirm the off-days of 711, 712, 807 and 808.
+- [ ] Find exact positions for the seven stations marked `approximate`.
+- [ ] Add `changes.csv` when dated changes are needed, such as Eid trains.
+- [ ] Record the gauge of each line and check trains against it.
+
 
 Create `data/bd/stations.csv`, `trains.csv`, `stops.csv` and `changes.csv`. Enter all intercity trains first, with every row checked twice. Match stations to OSM. Write the importer and feed the existing track matcher.
 
@@ -203,6 +219,6 @@ BR's network is about [3,428 route-km](https://www.bssnews.net/js-session/375990
 
 ## 10. Known limits of this research
 
-- The OSM extract was not downloaded, because this environment's network blocks Geofabrik and Overpass. Track quality in Bangladesh is still unchecked.
-- PDF counts come from reading and rough extraction, not a finished import.
+- Track came from OpenStreetMap through Overpass. Every intercity section matched a line, but nobody has compared the lines with BR's own map.
+- The intercity times were compared with one other public list, but not checked by a second person. The mail and commuter counts come from rough extraction.
 - Partner features and terms come from their own pages. The apps were not tested.

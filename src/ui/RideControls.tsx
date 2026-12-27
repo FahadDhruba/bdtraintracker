@@ -59,9 +59,7 @@ export function RideControls() {
   const locations =
     a.small || (a.size.width < 650 && a.size.height <= 535)
       ? mode
-        ? mode.slug === 'chenab'
-          ? 'Reasi'
-          : mode.place.split(',')[0]
+        ? mode.place.split(',')[0]
         : r.train.stops[0][0] + ' → ' + r.train.stops.at(-1)![0]
       : mode
         ? mode.place
@@ -184,7 +182,7 @@ export function RideControls() {
             )}
             {scrubbing !== undefined && (
               <div className="surface scrub-label">
-                {dayLabel(today(playhead))} · {clock(playhead)} IST
+                {dayLabel(today(playhead))} · {clock(playhead)} BST
               </div>
             )}
             <input
@@ -205,7 +203,7 @@ export function RideControls() {
               }
               disabled={a.preparing && !!ride}
               value={playhead - bounds.ts}
-              aria-valuetext={clock(playhead) + ' IST'}
+              aria-valuetext={clock(playhead) + ' BST'}
               onPointerDown={(e) => {
                 pointer.current = true
                 e.currentTarget.setPointerCapture(e.pointerId)
@@ -232,7 +230,7 @@ export function RideControls() {
                 <b>
                   {speed} <small>km/h</small>
                 </b>
-                <span>{clock(a.now)} IST</span>
+                <span>{clock(a.now)} BST</span>
               </div>
               <div>
                 <b>{shortName(finish ? to : r.halt ? at : to)}</b>

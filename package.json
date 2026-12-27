@@ -1,13 +1,11 @@
 {
-  "name": "trainradar",
-  "description": "Explore Indian Railways on an interactive map and ride the routes in 3D.",
-  "homepage": "https://trainradar.co.in",
+  "name": "bd-rail-map",
+  "description": "Bangladesh Railway trains on an interactive map.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CodeSarthak/trainradar.git"
+    "url": "git+https://github.com/FahadDhruba/bdtraintracker.git"
   },
-  "bugs": "https://github.com/CodeSarthak/trainradar/issues",
-  "author": "Sarthak Aggarwal (https://x.com/_sarthak4)",
+  "bugs": "https://github.com/FahadDhruba/bdtraintracker/issues",
   "license": "MIT",
   "private": true,
   "version": "0.1.0",
@@ -16,9 +14,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "setup:map": "node scripts/setup-map.mjs",
-    "dev": "node scripts/setup-map.mjs --check && vite",
-    "build": "node scripts/setup-map.mjs --check && npm run typecheck && vite build && node scripts/keep-assets.mjs",
+    "dev": "vite",
+    "build": "npm run typecheck && vite build && node scripts/keep-assets.mjs",
     "publish:site": "npx wrangler@4.171.0 deploy --config wrangler.jsonc && node scripts/keep-assets.mjs --published",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
@@ -26,10 +23,6 @@
     "check:public": "node scripts/check-public.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
-    "test:interactions": "node tests/interactions.mjs",
-    "test:features": "node tests/features.mjs",
-    "brand": "node scripts/brand-assets.mjs",
-    "credits": "node scripts/photo-credits.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/*.mjs\" \"scripts/*.mjs\" vite.config.ts",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/*.mjs\" \"scripts/*.mjs\" vite.config.ts"
   },
@@ -56,5 +49,8 @@
     "prettier": "3.10.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.3"
-  }
+  },
+  "contributors": [
+    "Sarthak Aggarwal (https://x.com/_sarthak4), author of TrainRadar"
+  ]
 }

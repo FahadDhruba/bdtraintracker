@@ -11,6 +11,7 @@ import { applyServiceCalendar } from '../core/serviceCalendar'
 import { request } from '../core/reports'
 import type { Fixes } from '../core/motion'
 import { MIN } from '../core/time'
+import { features } from '../core/features'
 
 // One visible map open, then explicit refreshes only. A clock tick may age a
 // notice or a label. It must never cause another provider request.
@@ -29,7 +30,7 @@ export function useServiceChanges(
   const [checked, setChecked] = useState(0)
   const started = useRef({ changes: false, map: false })
   function load(changes: boolean, map: boolean, page = 1) {
-    if (!live || !complete || document.hidden) return
+    if (!features.reports || !live || !complete || document.hidden) return
     const done = () => {
       setLoading((n) => n - 1)
       if (page === 1) setChecked(Date.now())
@@ -78,7 +79,7 @@ export function useServiceChanges(
     else open()
     return () => document.removeEventListener('visibilitychange', open)
   }, [live, complete, tracks])
-  const canRefresh = live && complete && !loading && now - checked >= MIN
+  const canRefresh = features.reports && live && complete && !loading && now - checked >= MIN
   function refresh() {
     if (canRefresh) load(true, true)
   }

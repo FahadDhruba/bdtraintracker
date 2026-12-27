@@ -221,7 +221,7 @@ export function ScenicPlayer({ ride }: { ride?: Ride }) {
             {ride ? (
               <Panorama kind={ride.view.kind} dark={a.dark} />
             ) : (
-              <img src={'/art/india-map' + (a.dark ? '-night' : '') + '.jpg'} alt="" />
+              <img src={'/art/rail-' + (a.dark ? 'night' : 'day') + '.svg'} alt="" />
             )}
             <div>
               <span className="load-dot" /> {ride ? 'Preparing the crossing' : 'Loading the view'}
