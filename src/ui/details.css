@@ -953,3 +953,44 @@
     font-size: 11px;
   }
 }
+.partners {
+  margin: 10px 0 4px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--subtle);
+  font-size: 12.5px;
+}
+.partners p {
+  display: flex;
+  gap: 9px;
+  margin: 0 0 9px;
+}
+.partners p svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--muted);
+}
+.partners b,
+.partners small {
+  display: block;
+}
+.partners small,
+.partners div > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.partners div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.partners a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 30px;
+  color: var(--blue);
+  font-weight: 600;
+  text-decoration: none;
+}

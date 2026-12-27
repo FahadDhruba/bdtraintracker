@@ -8,8 +8,8 @@ It is based on [TrainRadar](https://github.com/CodeSarthak/trainradar) by Sartha
 
 ## What works now
 
-- **Map:** 122 intercity trains moving on real railway lines, with 219 stations.
-- **Trains:** stops, times, route and weekly off-day.
+- **Map:** 238 trains moving on real railway lines, with 410 stations: 124 intercity, and 114 mail, commuter and local.
+- **Trains:** stops, times, route and weekly off-day. Most also show how late they usually run, and every train links to live tracking on a partner site.
 - **Stations:** arrivals and departures, with English and Bangla names.
 - **Search and questions:** try "Subarna", "চট্টগ্রাম" or "fastest train in Sylhet Division".
 - **Nearby:** which train just passed me?
@@ -17,12 +17,16 @@ It is based on [TrainRadar](https://github.com/CodeSarthak/trainradar) by Sartha
 
 ## What to know before relying on it
 
-- **Positions are estimates from the timetable.** There is no live data yet, so delays and cancellations do not show.
-- The timetable is Bangladesh Railway timetable 54, from 10 March 2025, plus a few announced changes. Some times will be out of date.
-- Mail, commuter and local trains are not included yet.
-- Seven stations have approximate positions. Station codes are this project's own.
+- **Positions are estimates from the timetable.** There is no live data yet, so today's delays and cancellations do not show.
+- The intercity timetable is Bangladesh Railway timetable 54, from 10 March 2025, plus a few announced changes. Some times will be out of date.
+- Mail, commuter and local times come from TrainKothay. A train is left out if TrainKothay recorded it fewer than three times in 30 days, so some local services are missing.
+- Eight stations have approximate positions. Station codes are this project's own.
 
 Check with [Bangladesh Railway](https://railway.gov.bd/) before you travel.
+
+## Partners
+
+[TrainKothay](https://trainkothay.com/) shares timetables, delay figures and station positions. The app also links to live pages on TrainKothay and [TrainKothai](https://trainkothai.com/). Thank you to both.
 
 ## Run it
 

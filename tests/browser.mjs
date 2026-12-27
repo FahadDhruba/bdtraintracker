@@ -140,7 +140,13 @@ async function exercise(browser, phone) {
     const title = await loc('.panel').innerText()
     assert.match(title, /Joyontika/)
     assert.match(title, /13:1[15]/)
-    assert.doesNotMatch(title, /on time|reported/i)
+    assert.doesNotMatch(await loc('.dashboard-stats').innerText(), /on time|report/i)
+    await visible('.partners b')
+    assert.match(await loc('.partners').innerText(), /late on average[^]*TrainKothay/)
+    assert.equal(
+      await loc('.partners a:has-text("TrainKothai")').getAttribute('href'),
+      'https://trainkothai.com/track/717',
+    )
     await snap('train')
     await click('[aria-label="Save"]')
     await visible('[aria-label="Remove from Saved"]')

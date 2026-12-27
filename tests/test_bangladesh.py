@@ -44,6 +44,7 @@ class Tables(unittest.TestCase):
         self.assertEqual(self.load(stops, off='Sun')[0][3], 126)
         self.assertEqual(self.load(stops, off='Fri')[0][3], 127 - 32)
         self.assertEqual(self.load(stops, kind='commuter')[0][2], 'CM')
+        self.assertEqual(self.load(stops, off='Fri Sat')[0][3], 127 - 32 - 64)
         with self.assertRaises(ValueError):
             self.load(stops, off='Friday')
 

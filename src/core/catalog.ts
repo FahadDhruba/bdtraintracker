@@ -1,4 +1,5 @@
 import { DAY } from './time.ts'
+import type { Usual } from './partners.ts'
 import { applyServiceWindows } from './serviceWindows.ts'
 export type Point = [number, number]
 export type StationRole = '' | 'J' | 'T' | 'H'
@@ -275,6 +276,7 @@ export type Performance = {
   stops: StopStats[]
   history: [string, number][]
   legs?: (Interval | null)[]
+  usual?: Usual
 }
 const reports = new Map<string, Promise<Record<string, Performance>>>()
 export async function performanceFor(num: string) {
@@ -283,7 +285,7 @@ export async function performanceFor(num: string) {
     if (reports.size > 6) reports.delete(reports.keys().next().value!)
     reports.set(
       id,
-      readBundle<Record<string, Performance>>('history/' + id, asof + '-leg2').catch((e) => {
+      readBundle<Record<string, Performance>>('history/' + id, asof + '-leg3').catch((e) => {
         reports.delete(id)
         throw e
       }),

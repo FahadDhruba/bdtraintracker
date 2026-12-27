@@ -2,6 +2,25 @@
 
 The app has no live source now. Every position comes from the timetable. This page says how to connect a source, such as a partner project, passenger reports or Bangladesh Railway.
 
+## Partners
+
+Checked on 27 December 2026.
+
+| Partner | What works now | What live positions need |
+| --- | --- | --- |
+| TrainKothay | Timetables, delays and stations are in the app | Its live list answers "Please confirm you are human". Ask for an access key or a partner address |
+| TrainKothai | Links to its live pages | Its `/api/` is closed to other programs, its train pages have a bot check, and its terms ask for written permission. Ask for an address and that permission |
+
+Do not work around these checks. Ask each partner for:
+
+1. an address that returns all current positions in one request, and a key if needed
+2. for each train: number, starting date, latitude, longitude, delay and time of the position
+3. how often we may ask
+4. how they want to be credited
+5. permission in writing to show the data on a public site
+
+A key must stay on a small server, because visitors can read everything in the app.
+
 ## Steps
 
 1. Get permission from the owner of the data.
