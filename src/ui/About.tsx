@@ -13,6 +13,7 @@ import {
 import { asof, numberFormat, since, stationList, serviceCount } from '../core/catalog'
 import { dayLabel, today } from '../core/time'
 import { useApp } from './controller'
+import { partners } from '../core/partners'
 import { site } from '../core/site'
 import { features } from '../core/features'
 import { Wordmark } from '../Wordmark'
@@ -82,7 +83,9 @@ export function About() {
       <p>
         Train positions are estimates. We take the published timetable, place each train on the
         mapped track and model how it speeds up and brakes between stops. The map has no live
-        reports yet, so it can’t show a delay, a cancellation or a changed route.
+        reports yet, so it can’t show today’s delay, a cancellation or a changed route. Each train
+        links to live tracking on <Link to={partners.kothay.site}>TrainKothay</Link> and
+        TrainKothai, where available.
       </p>
       <p>
         A dotted route means we couldn’t match that section to a track. When train icons overlap, a
@@ -92,8 +95,9 @@ export function About() {
       <p>
         Intercity trains from the timetable that took effect on {dayLabel(today(Date.parse(since)))}{' '}
         {since.slice(0, 4)}, with changes we could confirm by {dayLabel(today(Date.parse(asof)))}{' '}
-        {asof.slice(0, 4)}. Mail, commuter, local and cross-border trains aren’t included yet. Newly
-        introduced trains and recent time changes can be missing.
+        {asof.slice(0, 4)}. Mail, commuter and local trains come from TrainKothay. We include those
+        it recorded at least three times in 30 days, so some short local services are missing.
+        Cross-border trains are suspended and not shown.
       </p>
       <p>
         Station codes are short labels made for this map. They aren’t official Bangladesh Railway
@@ -101,8 +105,11 @@ export function About() {
       </p>
       <h3>Sources & credits</h3>
       <p>
-        Timetable from <Link to={site.enquiry}>Bangladesh Railway</Link>. Tracks, stations,
-        coastline and division borders ©{' '}
+        Intercity timetable from <Link to={site.enquiry}>Bangladesh Railway</Link>. Other
+        timetables, average delays and some station positions from{' '}
+        <Link to={partners.kothay.site}>TrainKothay</Link>. Live pages by TrainKothay and{' '}
+        <Link to={partners.kothai.site}>TrainKothai</Link>. Tracks, stations, coastline and division
+        borders ©{' '}
         <Link to="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</Link> (ODbL).
         Neighbouring country borders from Natural Earth.
       </p>

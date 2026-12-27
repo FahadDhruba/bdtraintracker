@@ -161,6 +161,8 @@ def build(folder, out):
         performance[n[:2]][n] = dict(
             stops=stats, history=schedule['recent'].get(n, []), legs=durations
         )
+        if n in schedule.get('usual', {}):
+            performance[n[:2]][n]['usual'] = schedule['usual'][n]
     needed = {s[0] for t in trains for s in t[4]}
     station_data = {k: v for k, v in stations.items() if k in needed}
     network = dict(

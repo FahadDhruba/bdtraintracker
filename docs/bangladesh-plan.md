@@ -2,7 +2,7 @@
 
 Researched 27 December 2026. This plan adapts TrainRadar, which covers India, to Bangladesh Railway (BR).
 
-**Status, 27 December 2026:** Phase 0 is done and most of Phase 1 is done. The app now shows 122 intercity trains. Sections 1 and 2 describe the project before that work. See [what is next](#7-build-phases).
+**Status, 27 December 2026:** Phase 0 is done and most of Phase 1 is done. The app now shows 238 trains. TrainKothay and TrainKothai agreed to work together: TrainKothay's timetables and delay figures are in, and live positions wait for access. Sections 1 and 2 describe the project before that work. See [what is next](#7-build-phases).
 
 **Recommendation:** first ship an honest timetable map in Bangla and English. Add passenger reports next, and pursue official GPS in parallel. No public BR live feed was found, so live data is the main risk.
 

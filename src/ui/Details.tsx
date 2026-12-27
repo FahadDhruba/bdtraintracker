@@ -39,6 +39,7 @@ import { useApp } from './controller'
 import { enquiryUrl, delayTone, readable, SourceLink } from './detailParts'
 import { Equipment } from './Equipment'
 import { TrainStats } from './TrainStats'
+import { Partners } from './Partners'
 import { Story } from './Story'
 
 export function TrainTitle({ r, compact = false }: { r: Run; compact?: boolean }) {
@@ -641,6 +642,7 @@ export function TrainPanel() {
       />
       <TrainTitle r={r} />
       <Journey r={r} />
+      {!r.train.external && <Partners train={r.train} />}
       <nav className="tabs sticky-tabs">
         {(
           [

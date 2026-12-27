@@ -7,9 +7,12 @@ import { groups, numbered, point, stationList, stations, trains } from '../src/c
 import { enabled } from '../src/core/motion.ts'
 import { km, leg, route } from '../src/core/geometry.ts'
 import { regionIndex, regionNames } from '../src/core/questions.ts'
+import { livePages, usualDelay } from '../src/core/partners.ts'
 import { DAY } from '../src/core/time.ts'
 
 load()
+const performance = async (num) =>
+  JSON.parse(gunzipSync(file('history/' + num.slice(0, 2) + '.bin')))[num]
 // These files have no quoted commas.
 const table = (name) => {
   const [head, ...lines] = readFileSync(new URL('../data/bd/' + name, import.meta.url), 'utf8')
@@ -47,7 +50,7 @@ test('the map holds exactly the trains, stops and days in the reviewed tables', 
     )
     // 1 January 1970, day zero, was a Thursday.
     const off = days.filter((_, i) => !enabled(t, Date.parse('2026-12-17') / DAY + i))
-    assert.deepEqual(off, row.off_day ? [row.off_day] : [], row.number)
+    assert.deepEqual(off.sort(), row.off_day.split(' ').filter(Boolean).sort(), row.number)
     assert(row.source, row.number)
   }
 })
@@ -102,7 +105,7 @@ test('stations have both names, sit in the right division and inside Bangladesh'
     assert.equal(s[2], row.name_en)
     assert.match(row.name_bn, /^[\u0980-\u09ff .()\u200c\u200d-]+$/, row.code)
     assert(inside[s[5]]?.(point(row.code)), row.code + ' ' + s[5])
-    assert(/^(osm:[nwr]\d+|approximate)$/.test(row.position), row.code)
+    assert(/^(osm:[nwr]\d+|approximate|trainkothay)$/.test(row.position), row.code)
   }
   assert.equal(new Set(sheet.stations.map((s) => s.name_en)).size, sheet.stations.length)
 })
@@ -118,6 +121,32 @@ test('each performance file holds only its own trains and claims no measurements
   }
 })
 
-test('the only group with trains in this release is Intercity', () => {
-  assert.deepEqual([...new Set(trains.map((t) => groups[t.group].name))], ['Intercity'])
+test('delay figures and train groups match the shared tables', async () => {
+  const shared = table('punctuality.csv')
+  assert(shared.length > 200)
+  for (const row of shared) {
+    const { usual } = await performance(row.number)
+    assert.deepEqual(usual, [+row.runs, +row.average_late, +row.on_time, row.asof], row.number)
+    assert(usual[0] >= 5 && usual[2] >= 0 && usual[2] <= 100, row.number)
+  }
+  assert.deepEqual([...new Set(trains.map((t) => groups[t.group].name))].sort(), [
+    'Commuter',
+    'Intercity',
+    'Local',
+    'Mail & Express',
+  ])
+})
+
+test('live links go to the right train, and long delays are not over-precise', () => {
+  assert.deepEqual(
+    livePages('701').map((p) => p.url),
+    ['https://trainkothay.com/701/', 'https://trainkothai.com/track/701'],
+  )
+  assert.equal(livePages('231').length, 1)
+  const say = (late) => usualDelay([20, late, 10, '2026-12-27'])
+  assert.equal(say(2), 'Usually close to time')
+  assert.equal(say(46), '46 min late on average')
+  assert.equal(say(120), '2 h late on average')
+  assert.equal(say(135), '2 h 15 min late on average')
+  assert.equal(say(697), 'Over 4 hours late on average')
 })

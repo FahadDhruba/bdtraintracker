@@ -21,9 +21,15 @@ https://opendatacommons.org/licenses/odbl/1-0/
 Surrounding land and borders: Natural Earth, public domain.
 https://www.naturalearthdata.com/
 
-Timetable: typed from Bangladesh Railway timetable 54, in effect from
+Intercity timetable: typed from Bangladesh Railway timetable 54, in effect from
 10 March 2025, plus a few later changes from public notices and news reports.
 https://railway.gov.bd/
+
+Mail, commuter and local timetables, trains 20003 and 20004, average delays, and
+stations marked "trainkothay" in data/bd/stations.csv: TrainKothay, used with its
+agreement. Ask TrainKothay before you reuse these elsewhere.
+https://trainkothay.com/
+
 This is not an official Bangladesh Railway file. Errors are possible.
 
 Reading services.bin
@@ -47,5 +53,5 @@ train uses.
 
 Not in this release
 -------------------
-Live positions, delays, and mail, commuter and local trains. Seven stations
-have approximate positions. See data/bd/stations.csv in the source code.
+Live positions, and trains that TrainKothay recorded fewer than three times in
+30 days. Eight stations have approximate positions. See data/bd/stations.csv in the source code.

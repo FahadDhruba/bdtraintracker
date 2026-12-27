@@ -76,9 +76,10 @@ test('every shared train uses identical times, coordinates, track order and flag
     ['39A', '003'],
     ['701', '070'],
     ['3009', '300'],
+    ['20003', '200'],
   ])
     assert.equal(linkKey(num), key)
-  for (const id of ['../', '12345', '12.4', '701?', '', 'a701', '701/'])
+  for (const id of ['../', '123456', '12.4', '701?', '', 'a701', '701/'])
     assert.equal(linkKey(id), undefined)
 })
 

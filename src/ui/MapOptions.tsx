@@ -267,8 +267,8 @@ export function Counts() {
         ))}
       </div>
       <p className="note">
-        This timetable covers intercity trains. Mail, commuter and local trains aren’t included yet.
-        As you zoom out, the map hides overlapping markers.
+        Mail, commuter and local trains come from TrainKothay. Trains with too few recent records
+        are left out. As you zoom out, the map hides overlapping markers.
       </p>
       <button className="wide-link" onClick={() => a.show('about')}>
         <Info size={16} />

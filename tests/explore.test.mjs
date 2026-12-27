@@ -73,7 +73,8 @@ test('station rankings use the date of the stop and keep local trains apart', ()
   assert.equal(main.length, 25)
   assert(main.every((v, i) => !i || main[i - 1].intercity >= v.intercity))
   assert(main.slice(0, 2).some((s) => s.code === 'DHA'))
-  assert.equal(busiestStations(day, 'local').length, 0)
+  const local = busiestStations(day, 'local')
+  assert(local.length > 0 && local.every((s) => s.local > 0))
 })
 
 test('questions respect divisions, cities and unknown speeds', () => {

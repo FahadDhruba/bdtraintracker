@@ -122,14 +122,22 @@ def schedule(folder=DATA):
         group.append((s['station'], s['arrive'], s['depart']))
     trains = []
     for t in rows('trains.csv', folder):
-        off = t['off_day']
-        mask = 127 - (1 << DAYS.index(off) if off else 0)
+        # Some trains rest on two days, written as "Fri Sat".
+        mask = 127 - sum(1 << DAYS.index(day) for day in set(t['off_day'].split()))
         stops = running(calls.pop(t['number']))
         stats = [[None, 0, None, 0, 0, None] for _ in stops]
         trains.append([t['number'], t['name_en'], CATEGORIES[t['type']], mask, stops, stats])
     if calls:
         raise ValueError('Stops without a train: ' + ', '.join(calls))
     return stations, trains
+
+
+def punctuality(folder=DATA):
+    # Runs, average minutes late and share on time, as counted by TrainKothay.
+    return {
+        r['number']: [int(r['runs']), int(r['average_late']), int(r['on_time']), r['asof']]
+        for r in rows('punctuality.csv', folder)
+    }
 
 
 def build(cache, work, out, asof):
@@ -159,7 +167,9 @@ def build(cache, work, out, asof):
         (work / f'{name}.json').write_text(json.dumps(value, ensure_ascii=False))
 
     save('stations', points)
-    save('schedules', dict(trains=trains, asof=asof, since=EFFECTIVE, recent={}))
+    save(
+        'schedules', dict(trains=trains, asof=asof, since=EFFECTIVE, recent={}, usual=punctuality())
+    )
     save('intervals', {})
     # tracks.py reads the network from the working folder.
     with (work / 'rail-cache.pickle').open('wb') as f:
