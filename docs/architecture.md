@@ -1,6 +1,6 @@
 # How the app works
 
-A React and TypeScript app, built by Vite. A static host serves the files. There is no server or database. The browser works out where each train is from the timetable and the clock.
+A React and TypeScript app, built by Vite. A static host serves the files. There is no server or database. The browser works out where each train is from the timetable, its usual delay and the clock.
 
 ## Follow a train through the code
 

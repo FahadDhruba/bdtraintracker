@@ -117,7 +117,9 @@ export function StationPanel() {
         {a.updates.unavailable ? ' · Service changes may be missing' : ''}
         {trains.some((row) => row.actual)
           ? ' · ✓ Reported, other times estimated'
-          : ' · Times estimated'}
+          : trains.some((row) => row.usual)
+            ? ' · Booked times, with late trains still listed. “Usually” is an average, so come for the booked time'
+            : ' · Times estimated'}
       </p>
       {!trains.length && (
         <Hint
@@ -207,6 +209,13 @@ export function StationPanel() {
                         {delayLabel(delay, true)}
                       </b>
                       <small>{changed ? v.event + date : relativeTime}</small>
+                    </>
+                  ) : v.usual !== undefined && v.usual >= 5 ? (
+                    <>
+                      <b>{relativeTime}</b>
+                      <small title="Average delay of this train">
+                        Usually {delayLabel(v.usual, true)}
+                      </small>
                     </>
                   ) : (
                     <b>{relativeTime}</b>

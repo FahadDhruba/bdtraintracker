@@ -81,8 +81,9 @@ export function About() {
       </p>
       <h3>How the map works</h3>
       <p>
-        Train positions are estimates. We take the published timetable, place each train on the
-        mapped track and model how it speeds up and brakes between stops. The map has no live
+        Train positions are estimates. We take the published timetable, add the delay each train
+        usually has, place it on the mapped track and model how it speeds up and brakes between
+        stops. A train that runs on time today will be ahead of its marker. The map has no live
         reports yet, so it can’t show today’s delay, a cancellation or a changed route. Each train
         links to live tracking on <Link to={partners.kothay.site}>TrainKothay</Link> and
         TrainKothai, where available.

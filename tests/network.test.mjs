@@ -19,7 +19,7 @@ import {
 import { features } from '../src/core/features.ts'
 import { today, start, dayString, MIN } from '../src/core/time.ts'
 
-load()
+load({ punctual: true })
 features.reports = true
 const day = today(Date.parse('2026-12-15'))
 const t = numbered.get('791')

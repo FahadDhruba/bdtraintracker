@@ -48,6 +48,8 @@ export type Train = {
   regional?: Regional
   times: Float64Array
   external?: boolean
+  // Expected times include the delay this train usually has.
+  usuallyLate: boolean
 }
 
 export const groups = [
@@ -192,6 +194,8 @@ export function makeTrain([num, raw, cat, days, stops, shifts, regional]: Servic
     from: name(start),
     to: name(end),
     times,
+    // Smaller shifts only keep the running time between two stops possible.
+    usuallyLate: shifts.some((s) => s >= 50),
     regional,
     query: normalize(
       [

@@ -179,11 +179,18 @@ export function between(a: string, b: string, ts: number, fixes: Fixes) {
     for (let first = 0; first < end; first++) {
       if (t.stops[first][0] !== a) continue
       for (const v of occurrences(t, first, ts, 0, 7 * 1440, fixes)) {
-        if (best && v.until >= best.until) continue
         const fix = fixes[v.id]
+        // Someone planning a trip needs the booked departure. A usual delay
+        // is no reason to arrive later at the station.
+        if (!fix) v.until = start(v.day) + t.stops[first][2] * MIN
+        if (v.until < ts || (best && v.until >= best.until)) continue
         const last = t.stops.findIndex(([c], i) => i > first && c === b && serving(fix, i))
         if (last <= first) continue
-        best = { ...v, arrive: start(v.day) + timesFor(t, fix)[last * 2] * MIN, last }
+        best = {
+          ...v,
+          arrive: start(v.day) + (fix ? fix.times[last * 2] : t.stops[last][1]) * MIN,
+          last,
+        }
       }
     }
     if (best) out.push(best)

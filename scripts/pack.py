@@ -151,7 +151,10 @@ def build(folder, out):
             calls += 1
             legs.append(distances.get(key) or length(stations[a], stations[b]))
         durations = [times.get(n, {}).get(a[0] + '-' + b[0]) for a, b in zip(stops, stops[1:])]
-        shifts = forecast(stops, stats, legs, category, durations)
+        # Usual delays move the estimate. They are not measurements at a station,
+        # so keep them out of the performance files.
+        likely = schedule.get('expected', {}).get(n, stats)
+        shifts = forecast(stops, likely, legs, category, durations)
         if max(shifts) > 1500:
             examples.append((max(shifts) / 10, n))
         row = [n, label, category, mask, stops, shifts]

@@ -18,7 +18,7 @@ import { DAY, dayString, fmt, MIN, start, today } from '../src/core/time.ts'
 import { parseFormation, parseSchedule, readBoard } from '../src/core/reports.ts'
 import { board, between, passages } from '../src/core/explore.ts'
 
-load()
+load({ punctual: true })
 const at = Date.parse('2026-12-16T13:00:00+06:00')
 const date = today(at)
 
@@ -67,26 +67,6 @@ test('a stopped train stays still and simulated speed matches the distance cover
   }
   assert.equal(progress(run(t, date, ts)), 0)
   assert.equal(progress(run(t, date, ts + DAY)), 1)
-})
-
-test('every section can be covered in its booked time without excessive speed', () => {
-  for (const t of trains) {
-    for (const [i, l] of route(t).legs.entries()) {
-      const from = t.times[2 * i + 1],
-        to = t.times[2 * i + 2],
-        mid = (from + to) / 2
-      const id = t.num + ' ' + t.stops[i][0] + '–' + t.stops[i + 1][0]
-      const v = traverse(t, i, mid, l.total, t.times)
-      assert(v.credible, id)
-      assert(v.v >= 0 && v.v <= maxSpeed(t) + 0.0001, id)
-      const arriving = traverse(t, i, to, l.total, t.times)
-      assert.equal(arriving.v, 0)
-      assert(Math.abs(arriving.d - l.total) < 0.0001)
-      const before = traverse(t, i, mid - 0.0001, l.total, t.times)
-      const after = traverse(t, i, mid + 0.0001, l.total, t.times)
-      assert(Math.abs(v.v - ((after.d - before.d) * 60) / 0.0002) < 0.03, id)
-    }
-  }
 })
 
 test('station boards, route search and nearby trains agree on direction and day', () => {

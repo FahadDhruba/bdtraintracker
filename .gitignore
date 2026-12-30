@@ -41,3 +41,7 @@ playwright-report/
 
 # OpenStreetMap downloads
 *.osm.pbf
+
+# Trip records belong to the people who shared them. Keep them private.
+/data/trips/
+/data/models/

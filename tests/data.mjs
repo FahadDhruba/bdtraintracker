@@ -10,7 +10,14 @@ export const dir = process.env.RAIL_DATA
   : new URL('../public/data/', import.meta.url)
 export const file = (name) => readFileSync(new URL(name, dir))
 export const read = (name) => JSON.parse(gunzipSync(file(name + '.bin')))
-export function load() {
-  installNetwork(read('services'))
+// Tests of report rules need trains that normally run on time, so their
+// expected and booked times agree. Leave out the usual delays for those.
+export const onTime = (network) => ({
+  ...network,
+  trains: network.trains.map((t) => (t[5].some((s) => s >= 50) ? t.with(5, []) : t)),
+})
+export function load({ punctual = false } = {}) {
+  const network = read('services')
+  installNetwork(punctual ? onTime(network) : network)
   installRails(read('alignments'))
 }

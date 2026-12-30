@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { read } from './data.mjs'
+import { onTime, read } from './data.mjs'
 import { installNetwork, numbered, point } from '../src/core/catalog.ts'
 import { stationEvents } from '../src/core/board.ts'
 import { readBoard, readReport } from '../src/core/reports.ts'
@@ -10,7 +10,7 @@ import { active, nextStopIndex, passingMinute, run, runId, traverse } from '../s
 import { between, board, nearestStations, passages } from '../src/core/explore.ts'
 import { installRails, nearestOn, route } from '../src/core/geometry.ts'
 
-const network = read('services')
+const network = onTime(read('services'))
 // No current train calls twice at one station, so add a made-up shuttle.
 network.trains.push([
   '99',
