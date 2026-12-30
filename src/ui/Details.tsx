@@ -111,9 +111,13 @@ function Journey({ r }: { r: Run }) {
   const pct = covered / (total || 1)
   const next = nextStopIndex(r),
     atStop = r.phase === 'stopped'
+  // Before departure, show the booked time. The train may leave on time today.
   const event = atStop
     ? r.times[r.index * 2 + 1]
-    : r.times[next * 2 + (r.phase === 'waiting' ? 1 : 0)]
+    : r.phase === 'waiting' && !r.fix
+      ? stops[next][2]
+      : r.times[next * 2 + (r.phase === 'waiting' ? 1 : 0)]
+  const usual = !r.fix && t.usuallyLate && !unavailable(r)
   const when = atStop ? r.index : next,
     code = stops[when][0]
   const finish = r.phase === 'arrived'
@@ -280,6 +284,7 @@ function Journey({ r }: { r: Run }) {
               ) : (
                 <>
                   {atStop ? 'Est. dep. ' : ''}
+                  {usual && r.phase !== 'waiting' ? '≈' : ''}
                   {finish && arrival !== undefined ? fmt(arrival) : readable(event)}
                   {!finish ? ' · ' + relative(event - r.mins).toLowerCase() : ''}
                 </>
@@ -411,7 +416,9 @@ function Journey({ r }: { r: Run }) {
                   ? 'Regional timetable'
                   : failure
                     ? 'No fresh report · estimated'
-                    : 'Estimated from the timetable'}
+                    : usual
+                      ? 'Estimated from its usual delay'
+                      : 'Estimated from the timetable'}
             </span>
           </>
         )}
@@ -439,6 +446,7 @@ function clockHeading(r: Run, recent: boolean) {
   if (r.phase === 'changed') return 'Changed'
   if (r.fix?.held) return 'On hold'
   if (r.fix?.completed) return 'Arrived'
+  if (!r.fix && r.train.usuallyLate) return 'Usually'
   return recent ? 'Running' : 'Expected'
 }
 
@@ -452,6 +460,8 @@ function StopTable({ r }: { r: Run }) {
   const startRow = Math.max(0, earlier - 1)
   const nextIndex = r.phase === 'stopped' ? r.index : nextStopIndex(r)
   const recent = recentEvent(r.fix, a.now) && inProgress(r)
+  // Show the second column when there is more to say than the booked time.
+  const compare = features.reports || (r.train.usuallyLate && !r.train.external)
   const marker =
     r.phase === 'stopped'
       ? r.fix?.calls[nextIndex]?.arrived
@@ -462,17 +472,17 @@ function StopTable({ r }: { r: Run }) {
         : 'Next'
   return (
     <div>
-      <div className={'stops-caption' + (features.reports ? '' : ' booked')}>
+      <div className={'stops-caption' + (compare ? '' : ' booked')}>
         <span>{stops.length} stations</span>
         <span>Schedule</span>
-        {features.reports && <span>{clockHeading(r, recent)}</span>}
+        {compare && <span>{clockHeading(r, recent)}</span>}
       </div>
       {startRow > 0 && (
         <button className="more earlier" onClick={() => setPast(true)}>
           <ChevronUp size={15} /> Show {startRow} earlier stops
         </button>
       )}
-      <div className={'time-list' + (features.reports ? '' : ' booked')}>
+      <div className={'time-list' + (compare ? '' : ' booked')}>
         {stops.slice(startRow, startRow + limit).map(([code, arr, dep], index) => {
           const i = startRow + index
           const c = r.fix?.calls[i]
@@ -528,7 +538,7 @@ function StopTable({ r }: { r: Run }) {
                   {readable(scheduled)}
                   <small>{arrival ? 'Arr' : 'Dep'}</small>
                 </span>
-                {features.reports && (
+                {compare && (
                   <span className={'runtime ' + (measured ? 'confirmed' : '')}>
                     {c?.skipped ? (
                       'Skipped'
@@ -610,7 +620,9 @@ function StopTable({ r }: { r: Run }) {
       <p className="note">
         {features.reports
           ? 'Times in BST. A check mark means a reported time. Other times use the timetable or the latest prediction.'
-          : 'Times in BST, from the timetable. Delays aren’t shown yet.'}
+          : compare
+            ? '“Usually” adds this train’s average delay, spread over its route. It says nothing about today, so come for the scheduled time.'
+            : 'Times in BST, from the timetable. Today’s delays aren’t shown yet.'}
       </p>
       <SourceLink href={enquiryUrl}>Bangladesh Railway</SourceLink>
     </div>

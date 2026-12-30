@@ -17,7 +17,7 @@ It is based on [TrainRadar](https://github.com/CodeSarthak/trainradar) by Sartha
 
 ## What to know before relying on it
 
-- **Positions are estimates from the timetable.** There is no live data yet, so today's delays and cancellations do not show.
+- **Positions are estimates.** They use the timetable and each train's usual delay. There is no live data yet, so today's delays and cancellations do not show.
 - The intercity timetable is Bangladesh Railway timetable 54, from 10 March 2025, plus a few announced changes. Some times will be out of date.
 - Mail, commuter and local times come from TrainKothay. A train is left out if TrainKothay recorded it fewer than three times in 30 days, so some local services are missing.
 - Eight stations have approximate positions. Station codes are this project's own.
@@ -57,6 +57,7 @@ Open the address that Vite prints. You need no account, API key, database or Pyt
 | [Features that are off](docs/features.md) | What live reports, 3D, photos and others need |
 | [Live reports](docs/live-reports.md) | How to connect a source of train positions |
 | [Data](scripts/README.md) | How to correct and rebuild the timetable |
+| [Predictions](docs/predictions.md) | How usual delays and the delay model work |
 | [Contributing](CONTRIBUTING.md) | How to help |
 
 ## Licence

@@ -24,7 +24,7 @@ import { between, passages } from '../src/core/explore.ts'
 import { along, route } from '../src/core/geometry.ts'
 import { features } from '../src/core/features.ts'
 import { MIN, today, dayString, start } from '../src/core/time.ts'
-load()
+load({ punctual: true })
 features.reports = true
 const ts = Date.parse('2026-12-18T13:00:00+06:00')
 const day = today(ts)

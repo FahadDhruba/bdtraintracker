@@ -140,6 +140,54 @@ def punctuality(folder=DATA):
     }
 
 
+def expected(stops, usual):
+    """Spread one average delay over a route, for the estimated positions.
+
+    We know only one average for each train. Trains here leave late and lose
+    more time on the way, so begin at half the average and end just above it.
+    Real averages for each station should replace this when we have them.
+    """
+    runs, late = usual[:2]
+    begin, end = stops[0][2], stops[-1][1]
+    if late < 5 or end <= begin:
+        return None
+    result = []
+    for i, (_, arrive, depart) in enumerate(stops):
+        a, d = (round(late * (0.5 + 0.65 * (m - begin) / (end - begin))) for m in (arrive, depart))
+        result.append([a, runs if i else 0, d, runs if i < len(stops) - 1 else 0, 0, None])
+    return result
+
+
+def measured(folder=DATA):
+    """Read usual delays at each stop from scripts/trips.py, once we have them."""
+    result = {}
+    if (folder / 'usual.csv').exists():
+        for r in rows('usual.csv', folder):
+            key = int(r['seq']) - 1, r['event']
+            result.setdefault(r['number'], {})[key] = int(r['late']), int(r['runs'])
+    return result
+
+
+def delays(trains, usual, known):
+    """Prefer delays measured at each stop to one average for the train."""
+    result = {}
+    for number, _, _, _, stops, _ in trains:
+        if number in known:
+            calls = known[number]
+            result[number] = [
+                [
+                    *calls.get((i, 'arrive'), (None, 0)),
+                    *calls.get((i, 'depart'), (None, 0)),
+                    0,
+                    None,
+                ]
+                for i in range(len(stops))
+            ]
+        elif number in usual and (guess := expected(stops, usual[number])):
+            result[number] = guess
+    return result
+
+
 def build(cache, work, out, asof):
     stations, trains = schedule()
     areas = divisions(cache)
@@ -167,8 +215,17 @@ def build(cache, work, out, asof):
         (work / f'{name}.json').write_text(json.dumps(value, ensure_ascii=False))
 
     save('stations', points)
+    usual = punctuality()
     save(
-        'schedules', dict(trains=trains, asof=asof, since=EFFECTIVE, recent={}, usual=punctuality())
+        'schedules',
+        dict(
+            trains=trains,
+            asof=asof,
+            since=EFFECTIVE,
+            recent={},
+            usual=usual,
+            expected=delays(trains, usual, measured()),
+        ),
     )
     save('intervals', {})
     # tracks.py reads the network from the working folder.

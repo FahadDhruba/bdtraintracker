@@ -6,7 +6,7 @@ import { numbered } from '../src/core/catalog.ts'
 import { run } from '../src/core/motion.ts'
 import { start, today, MIN } from '../src/core/time.ts'
 
-load()
+load({ punctual: true })
 const day = today(Date.parse('2026-12-16T12:00:00Z'))
 const selected = run(numbered.get('747'), day, start(day) + MIN * 1320)
 const origin = new URL('https://example.org/?near=private&search=example#local')

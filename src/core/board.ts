@@ -17,6 +17,8 @@ export type EventLine = {
   event: 'Dep' | 'Arr' | 'Pass'
   scheduled?: number
   delay?: number
+  // Minutes late on a normal day. Never a report about today.
+  usual?: number
   platform?: string
   listed?: boolean
   actual?: boolean
@@ -60,7 +62,8 @@ export function stationEvents(
     ts,
     fixes,
     reports.length ? 24 * 60 : 15,
-    reports.length ? 360 : 180,
+    // Reach far enough to keep a booked train that usually comes much later.
+    reports.length ? 360 : 330,
   )) {
     const { t, day, index, kind } = v
     if (
@@ -98,8 +101,12 @@ export function stationEvents(
     // overwrite a reported time or inherit its check mark.
     const newer = (match?.checked ?? 0) > (fix?.stamp ?? 0)
     const preferBoard = confirmed && posted !== undefined && (checked === undefined || newer)
-    const at = preferBoard ? posted : (checked ?? posted ?? (dep ? v.until : v.at))
-    if (!now(at)) continue
+    const expected = preferBoard ? posted : (checked ?? posted ?? (dep ? v.until : v.at))
+    // Without a report, the board shows the booked time first. The train may
+    // well leave on time today.
+    const planned = !fix && !match && t.usuallyLate
+    const at = planned ? scheduled : expected
+    if (!now(at) && !(planned && now(expected))) continue
     const actual = checked !== undefined || !!preferBoard
     const delay =
       actual ||
@@ -127,6 +134,7 @@ export function stationEvents(
       at,
       scheduled,
       delay,
+      usual: planned ? Math.max(0, Math.round((expected - scheduled) / MIN)) : undefined,
       platform: reported ?? match?.listed,
       listed: !reported,
       actual: actual && !match?.cancelled,

@@ -1,0 +1,3 @@
+# For scripts/predict.py only. The map build does not need it.
+numpy==2.5.5
+scikit-learn==1.10.0

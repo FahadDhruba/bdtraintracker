@@ -810,10 +810,13 @@
 }
 
 .departures {
-  --cols: 51px minmax(0, 1fr) 65px;
+  --cols: 51px minmax(0, 1fr) 82px;
   border-radius: 13px;
   isolation: isolate;
   margin-block: 9px 5px;
+}
+.departures:not(.with-pf) .board-status {
+  white-space: nowrap;
 }
 .departures.with-pf {
   --cols: 51px minmax(0, 1fr) 30px 61px;
