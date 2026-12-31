@@ -10,7 +10,19 @@ import numpy as np
 from scripts.bangladesh import delays, expected, rows, schedule
 from scripts.made_up_trips import invent
 from scripts.predict import FEATURES, Reports, describe, evaluate, norms_by_week, simple
-from scripts.trips import FIELDS, fill, partners, read, save_usual, timetable, usual, write
+from scripts.trips import (
+    FIELDS,
+    Event,
+    Trip,
+    clean,
+    fill,
+    partners,
+    read,
+    save_usual,
+    timetable,
+    usual,
+    write,
+)
 
 HEADER = ','.join(FIELDS)
 GOOD = '2026-12-27,759,4,TNG,arrive,2026-12-28T00:40,2026-12-28T02:04,2026-12-28T02:06,sms'
@@ -66,6 +78,24 @@ class TripFiles(unittest.TestCase):
             save_usual(trips, self.path)
         with self.assertRaises(ValueError):
             self.load(GOOD, GOOD.replace('TNG,arrive', 'TNG,depart').replace('sms', 'made-up'))
+
+
+class Cleaning(unittest.TestCase):
+    def kept(self, *delays):
+        events = {(i + 1, 'arrive'): Event(60 * i, v, 0, 'partner') for i, v in enumerate(delays)}
+        return [e.late for e in clean(Trip(date(2030, 1, 1), '1', events)).events.values()]
+
+    def test_a_lone_wrong_time_goes_and_the_rest_stays(self):
+        self.assertEqual(self.kept(60, 65, 400, 70, 72), [60, 65, 70, 72])
+        self.assertEqual(self.kept(51, 52, 541), [51, 52])
+        self.assertEqual(self.kept(5, -50, 6, 8), [5, 6, 8])
+
+    def test_a_long_hold_confirmed_later_stays(self):
+        self.assertEqual(self.kept(10, 12, 190, 195, 192), [10, 12, 190, 195, 192])
+
+    def test_two_times_that_disagree_are_both_dropped(self):
+        self.assertEqual(self.kept(171, 38), [])
+        self.assertEqual(self.kept(), [])
 
 
 class UsualDelays(unittest.TestCase):

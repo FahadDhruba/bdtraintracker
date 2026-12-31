@@ -21,7 +21,7 @@ import urllib.request
 from urllib.robotparser import RobotFileParser
 
 from scripts.bangladesh import rows
-from scripts.trips import Event, Trip, minute, timetable, write
+from scripts.trips import Event, Trip, clean, minute, timetable, write
 
 SITE = 'https://trainkothay.com'
 API = SITE + '/api/v1/trains/'
@@ -159,16 +159,21 @@ def convert(folder):
 
     table = timetable()
     places = {s['code']: (float(s['lon']), float(s['lat'])) for s in rows('stations.csv')}
-    runs, result, sizes = finished(folder), [], Counter()
+    runs, result, counts = finished(folder), [], Counter()
     for item in load(folder / STOPS):
         number, day = runs[item['run_id']]
         found = trip(number, date.fromisoformat(day), item['stops'], table[number], places)
-        sizes[len(found.events)] += 1
-        if found.events:
-            result.append(found)
+        kept = clean(found)
+        counts['trips'] += 1
+        counts['without any time'] += not found.events
+        counts['dropped as unclear'] += bool(found.events and not kept.events)
+        counts['times'] += len(found.events)
+        counts['times dropped'] += len(found.events) - len(kept.events)
+        if kept.events:
+            result.append(kept)
     result.sort(key=lambda t: (t.day, t.number))
     write(folder / 'trainkothay.csv', result)
-    print(len(result), 'trips. Known times in a trip:', dict(sorted(sizes.items())))
+    print(dict(counts))
 
 
 def main():

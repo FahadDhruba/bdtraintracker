@@ -155,6 +155,36 @@ def read(path, routes=None):
     return result, rejected
 
 
+def clean(trip, fastest=0.6, cost=0.005):
+    """Drop times that a real train could not have run, and keep the rest.
+
+    Keep as many times as possible while each follows from the one before it.
+    A sudden change in delay counts against a time, so a lone wrong value goes
+    but a long hold that later stations confirm stays. If fewer than half the
+    times agree, nobody can tell which are right, so drop the whole trip.
+    """
+    events = list(trip.events.items())
+    best = []
+    for i, (_, b) in enumerate(events):
+        score, before = 1, None
+        for j, (_, a) in enumerate(events[:i]):
+            gap = b.booked - a.booked
+            change = b.late - a.late
+            if gap + change < fastest * gap:
+                continue
+            value = best[j][0] + 1 - cost * abs(change)
+            if value > score:
+                score, before = value, j
+        best.append((score, before))
+    keep = []
+    i = max(range(len(best)), key=lambda i: best[i][0], default=None)
+    while i is not None:
+        keep.append(i)
+        i = best[i][1]
+    chosen = [events[i] for i in reversed(keep)] if 2 * len(keep) > len(events) else []
+    return Trip(trip.day, trip.number, dict(chosen))
+
+
 def write(path, trips, routes=None):
     routes = routes or stops()
     path = Path(path)
