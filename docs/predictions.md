@@ -41,6 +41,16 @@ The example row shows the format and is not a record. Check files with `python -
 
 Only collect records with permission from whoever holds them. For partner apps, that means a written yes to storing the records and to training on them. Do not get around a login, a human check or a `robots.txt` rule.
 
+### Cleaning
+
+Collected records are not all observations, so `scripts/collect.py` and `scripts/trips.py` remove:
+
+- **Taps made later.** People often tap several past stations at once. Two stations an hour apart cannot both be right within a minute, so the later station is kept.
+- **Filled-in delays.** A delay that exactly repeats the one before it, with no tap, is probably not an observation.
+- **Impossible times.** A time that no train could have run is dropped. If half the times of a trip disagree, the whole trip goes.
+
+A passenger's tap is saved with the source `passenger` and the moment we could have known it. Other figures keep the source `partner`, and the report grades the two separately.
+
 ## The model
 
 ```sh
@@ -48,7 +58,7 @@ python -m pip install -r scripts/requirements-ml.txt
 python -m scripts.predict data/trips data/models
 ```
 
-It needs at least 70 days of trips. It uses gradient-boosted trees from scikit-learn, which suit a small table and train in seconds without a special computer. It predicts an early, a likely and a late arrival.
+It needs at least 70 days with enough trips. Thin days before regular collection began do not count. It uses gradient-boosted trees from scikit-learn, which suit a small table and train in seconds without a special computer. It predicts an early, a likely and a late arrival.
 
 The last 21 days are kept for the test, and the model never learns from them. It is compared with the timetable, the usual delay and one known time carried forward. It is saved only if all of these are true:
 
@@ -56,11 +66,19 @@ The last 21 days are kept for the test, and the model never learns from them. It
 - it is better on more than 60% of the test days;
 - its early-to-late range holds the real arrival 70% to 92% of the time.
 
+Passing these tests only saves the model. Nothing on the site uses it until someone decides that it is accurate enough to show. Look at `share_within_minutes` and `average_miss_when_seen` in the report for that.
+
+To see how it is going before there are 70 days, run a trial. It needs 20 days and saves nothing:
+
+```sh
+python -m scripts.predict data/trips trial
+```
+
 `data/models/report.json` has the results. Run it again each week. If the model stops being better, the script removes it.
 
 ## What is not known yet
 
-The code has been tested with invented trips only:
+The automatic tests use invented trips only:
 
 ```sh
 python -m scripts.made_up_trips .cache/made-up/trips.csv 120 50
@@ -69,6 +87,6 @@ python -m scripts.predict .cache/made-up .cache/made-up/models
 
 These trips follow rules we made up, so their results say nothing about real trains. They show that the model is accepted when there is something to learn and refused when there is not.
 
-- We do not know how accurate any of this is on real trips.
+- Early trials on real trips are too short to settle whether the model beats one known time carried forward.
 - Which train brings the train set for the next one is a guess from the timetable.
 - Nothing runs the model for the website yet. That needs a small server, because the site is static.

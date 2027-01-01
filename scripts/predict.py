@@ -1,14 +1,18 @@
 """Train a delay model on trip records and test it against simple estimates.
 
     python -m scripts.predict data/trips data/models
+    python -m scripts.predict data/trips trial
 
+A trial uses a shorter record to see how things are going. It saves nothing.
 It learns from older trips and is tested on newer ones it never saw. The model
 is saved only if it beats every simple estimate. See docs/predictions.md.
 """
 
 from bisect import bisect_right
+from collections import Counter
 from datetime import timedelta
 import json
+import os
 from pathlib import Path
 import pickle
 import sys
@@ -35,8 +39,10 @@ SIMPLE = ('timetable', 'usual', 'carry')
 QUANTILES = (0.1, 0.5, 0.9)
 HORIZONS = (60, 180, 360, 720)
 # The least history before a week can be used, days held back to set the
-# range, and days held back for the final test.
-HISTORY, SETTLE, TEST = 21, 14, 21
+# range, days held back for the final test, and the least days to learn from.
+FULL = (21, 14, 21, 14)
+TRIAL = (7, 3, 6, 4)
+CLOSE = (5, 10, 15)
 MARGIN = 0.03
 
 
@@ -127,13 +133,26 @@ def describe(reports, table, links, norm, day, number, target, now):
     ]
 
 
-def examples(trips, table, seed=0, moments=4, targets=6):
+def covered(trips):
+    """Leave out the thin days before regular collection began.
+
+    Old trips come back almost empty, and a handful a day says little. Return
+    the rest, and how many days have at least half as many trips as usual.
+    """
+    count = Counter(t.day for t in trips)
+    enough = np.quantile(list(count.values()), 0.75) / 2 if count else 0
+    good = [d for d, n in count.items() if n >= enough]
+    first = min(good, default=None)
+    return [t for t in trips if t.day >= first] if good else [], len(good)
+
+
+def examples(trips, table, seed=0, moments=4, targets=6, history=FULL[0]):
     """Questions a passenger could ask: at this moment, how late will it be?"""
     rng = np.random.default_rng(seed)
     norms, links = norms_by_week(trips, table), partners(table)
     reports = Reports(trips, norms)
-    first = trips[0].day + timedelta(days=HISTORY)
-    x, y, days = [], [], []
+    first = trips[0].day + timedelta(days=history)
+    x, y, days, sure = [], [], [], []
     for trip in trips:
         norm = norms[week(trip.day)].get(trip.number)
         if trip.day < first or norm is None:
@@ -144,16 +163,17 @@ def examples(trips, table, seed=0, moments=4, targets=6):
         chosen = rng.choice(times, min(moments, len(times)), replace=False)
         for now in (begin - 120, *(int(v) for v in chosen)):
             ahead = [
-                (seq - 1, e.late)
+                (seq - 1, e)
                 for (seq, kind), e in trip.events.items()
                 if kind == 'arrive' and e.booked + e.late > now
             ]
             for i in sorted(rng.permutation(len(ahead))[:targets]):
-                target, late = ahead[i]
+                target, event = ahead[i]
                 x.append(describe(reports, table, links, norm, trip.day, trip.number, target, now))
-                y.append(late)
+                y.append(event.late)
                 days.append(trip.day.toordinal())
-    return np.array(x, float), np.array(y, float), np.array(days)
+                sure.append(event.source != 'partner')
+    return np.array(x, float), np.array(y, float), np.array(days), np.array(sure)
 
 
 def simple(x):
@@ -168,11 +188,14 @@ def overdue(x):
     return -x[:, FEATURES.index('ahead')]
 
 
-def fit(x, y, days):
+def fit(x, y, days, hold=FULL[1]):
+    # This table is small. More threads only wait for each other when something
+    # else is running, which took minutes where one thread takes seconds.
+    os.environ.setdefault('OMP_NUM_THREADS', '1')
     # Imported here so that reading trips does not need scikit-learn.
     from sklearn.ensemble import HistGradientBoostingRegressor
 
-    settle = days > days.max() - SETTLE
+    settle = days > days.max() - hold
     base = simple(x)['carry']
     models = [
         # Learn only what carrying the last delay forward gets wrong.
@@ -205,7 +228,7 @@ def predict(model, x):
     return low, middle, np.maximum(high + model['widen'], middle)
 
 
-def judge(y, days, guesses, low, high, ahead):
+def judge(y, days, guesses, low, high, ahead, sure):
     """Compare average misses in minutes, and decide whether to use the model."""
     misses = {k: np.abs(v - y) for k, v in guesses.items()}
     average = {k: float(v.mean()) for k, v in misses.items()}
@@ -223,34 +246,53 @@ def judge(y, days, guesses, low, high, ahead):
     better = average['model'] < (1 - MARGIN) * average[best] and np.mean(np.array(gains) > 0) > 0.6
     return {
         'average_miss': {k: round(v, 1) for k, v in average.items()},
+        'typical_miss': {k: round(float(np.median(v)), 1) for k, v in misses.items()},
+        # A partner's figure may be its own estimate, so grade the rest alone too.
+        'average_miss_when_seen': {
+            k: round(float(v[sure].mean()), 1) if sure.any() else None for k, v in misses.items()
+        },
+        'share_within_minutes': {
+            m: {k: round(float((v <= m).mean()), 2) for k, v in misses.items()} for m in CLOSE
+        },
         'best_simple': best,
         'days_better': round(float(np.mean(np.array(gains) > 0)), 2),
         'inside_range': round(inside, 2),
         'by_minutes_ahead': parts,
         'questions': len(y),
+        'questions_seen': int(sure.sum()),
         'use_model': bool(better and 0.7 <= inside <= 0.92),
     }
 
 
-def evaluate(trips, table=None):
+def evaluate(trips, table=None, spans=FULL):
     table = table or timetable()
-    x, y, days = examples(trips, table)
-    if not len(days) or np.ptp(days) + 1 < SETTLE + TEST + 14:
-        raise ValueError(f'Needs at least {HISTORY + SETTLE + TEST + 14} days of trips')
-    split = days.max() - TEST
+    history, hold, test, _ = spans
+    trips, good = covered(trips)
+    if good < sum(spans):
+        raise ValueError(f'Needs {sum(spans)} days with enough trips, and has {good}')
+    x, y, days, sure = examples(trips, table, history=history)
+    split = days.max() - test
     # Leave a day between them, since a long trip can end on the next date.
     old, new = days < split, days > split
-    model = fit(x[old], y[old], days[old])
+    model = fit(x[old], y[old], days[old], hold)
     low, middle, high = predict(model, x[new])
     guesses = simple(x[new]) | {'model': middle}
-    result = judge(y[new], days[new], guesses, low, high, x[new][:, FEATURES.index('ahead')])
-    return model, {'made_up': made_up(trips), 'trips': len(trips), **result}
+    ahead = x[new][:, FEATURES.index('ahead')]
+    result = judge(y[new], days[new], guesses, low, high, ahead, sure[new])
+    about = {'made_up': made_up(trips), 'trips': len(trips), 'good_days': good}
+    return model, about | {'learnt_from': int(old.sum())} | result
 
 
 def main():
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     trips, rejected = read(sys.argv[1])
+    if sys.argv[2] == 'trial':
+        _, report = evaluate(trips, spans=TRIAL)
+        report.pop('use_model')
+        print(json.dumps(report, indent=2))
+        print('This is a trial on a short record. Nothing was saved')
+        return
     model, report = evaluate(trips)
     out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)

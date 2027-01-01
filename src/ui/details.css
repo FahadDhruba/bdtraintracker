@@ -1014,12 +1014,16 @@
   gap: 10px;
   margin: 0;
 }
+.seen label {
+  justify-content: flex-start;
+}
 .seen label span {
   flex: none;
   font-weight: 600;
 }
 .seen select {
   flex: 0 1 190px;
+  margin-left: auto;
   min-height: 38px;
   padding: 0 32px 0 10px;
   border-radius: 9px;

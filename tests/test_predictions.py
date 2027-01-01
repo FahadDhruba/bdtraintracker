@@ -9,7 +9,16 @@ import numpy as np
 
 from scripts.bangladesh import delays, expected, rows, schedule
 from scripts.made_up_trips import invent
-from scripts.predict import FEATURES, Reports, describe, evaluate, norms_by_week, simple
+from scripts.predict import (
+    FEATURES,
+    TRIAL,
+    Reports,
+    covered,
+    describe,
+    evaluate,
+    norms_by_week,
+    simple,
+)
 from scripts.trips import (
     FIELDS,
     Event,
@@ -167,6 +176,20 @@ class Predictions(unittest.TestCase):
     def test_a_short_record_is_refused(self):
         with self.assertRaises(ValueError):
             evaluate(invent(['759', '760'], 45))
+
+    def test_thin_old_days_do_not_count_as_history(self):
+        trips = invent(INTERCITY[:24], 90)
+        first = trips[0].day
+        # For 60 days only one train was recorded, as in a partner's old trips.
+        thin = [t for t in trips if t.day >= first + timedelta(days=60) or t.number == INTERCITY[0]]
+        kept, good = covered(thin)
+        self.assertEqual((kept[0].day, good), (first + timedelta(days=60), 30))
+        with self.assertRaises(ValueError):
+            evaluate(thin)
+        _, report = evaluate(thin, spans=TRIAL)
+        self.assertEqual(report['good_days'], 30)
+        self.assertGreater(report['questions'], 100)
+        self.assertEqual(covered([]), ([], 0))
 
 
 if __name__ == '__main__':

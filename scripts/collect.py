@@ -11,6 +11,7 @@ never tries to get around it.
 """
 
 from collections import Counter
+from datetime import datetime, timedelta, timezone
 import json
 import math
 from pathlib import Path
@@ -27,6 +28,7 @@ SITE = 'https://trainkothay.com'
 API = SITE + '/api/v1/trains/'
 AGENT = 'rail-map-build'
 PAUSE = 1.5
+DHAKA = timezone(timedelta(hours=6))
 LISTS = 'trainkothay-lists.jsonl'
 STOPS = 'trainkothay-stops.jsonl'
 
@@ -126,10 +128,43 @@ def pair(stops, route, places):
     return result
 
 
-def trip(number, day, stops, route, places):
+def tapped(day, report):
+    """When a passenger pressed the button, in minutes from the start date."""
+    moment = datetime.fromisoformat(report['at']).astimezone(DHAKA)
+    return minute(day, moment.replace(tzinfo=None).isoformat())
+
+
+def prompt(taps, slack=0.5):
+    """Keep the taps made when the train was there: {(stop, event): minute}.
+
+    People often tap several past stations at once. Keep as many taps as a real
+    train could have run. A late tap is far more common than an early one, so
+    when two disagree, trust the one for the later station.
+    """
+    order = sorted(taps, reverse=True)
+    best = []
+    for i, key in enumerate(order):
+        booked, at = taps[key]
+        size, after = 0, None
+        for j in range(i):
+            later, then = taps[order[j]]
+            if best[j][0] > size and at + slack * (later - booked) <= then:
+                size, after = best[j][0], j
+        best.append((size + 1, after))
+    kept = {}
+    i = max(range(len(best)), key=lambda i: best[i][0], default=None)
+    while i is not None:
+        kept[order[i]] = taps[order[i]][1]
+        i = best[i][1]
+    return kept
+
+
+def trip(number, day, stops, route, places, counts=None):
+    counts = Counter() if counts is None else counts
     result = Trip(day, number)
     matches = pair(stops, route, places)
-    last = None
+    last = before = None
+    taps, delays = {}, {}
     for i, stop in enumerate(stops):
         text = stop.get('scheduled_arrival') if i else stop.get('scheduled_departure')
         if not text:
@@ -139,18 +174,36 @@ def trip(number, day, stops, route, places):
             booked += 1440
         last = booked
         late = stop.get('delay_minutes')
-        if late is None or i not in matches:
+        # Two taps in a row hardly ever give the same delay. An exact repeat
+        # without a tap is probably filled in, so do not count it as a record.
+        copied = late is not None and late == before
+        before = before if late is None else late
+        if i not in matches or (i == 0) != (matches[i] == 0):
             continue
         j = matches[i]
-        if (i == 0) != (j == 0):
+        reports = {}
+        if j and stop.get('reported_arrival'):
+            reports[j, 'arrive'] = route[j][1], tapped(day, stop['reported_arrival'])
+        if j < len(route) - 1 and stop.get('reported_departure'):
+            reports[j, 'depart'] = route[j][2], tapped(day, stop['reported_departure'])
+        taps |= reports
+        kind = 'arrive' if j else 'depart'
+        if late is None or (j, kind) in reports:
             continue
-        ours = route[j][2 if j == 0 else 1]
+        if copied:
+            counts['copied from the stop before'] += 1
+            continue
         # Its booked time can differ from ours, so keep the real time.
-        actual = booked + late
-        # It does not say when it learnt this. Assume it was at once.
-        result.events[j + 1, 'arrive' if j else 'depart'] = Event(
-            ours, actual - ours, actual, 'partner'
-        )
+        delays[j, kind] = booked + late
+    good = prompt(taps)
+    counts['tapped'] += len(taps)
+    counts['tapped too late'] += len(taps) - len(good)
+    # A tap says when we learnt the time. For the rest, assume it was at once.
+    times = [(key, at, 'passenger') for key, at in good.items()]
+    times += [(key, at, 'partner') for key, at in delays.items()]
+    for (j, kind), at, source in sorted(times):
+        ours = route[j][1 if kind == 'arrive' else 2]
+        result.events[j + 1, kind] = Event(ours, at - ours, at, source)
     return result
 
 
@@ -162,7 +215,7 @@ def convert(folder):
     runs, result, counts = finished(folder), [], Counter()
     for item in load(folder / STOPS):
         number, day = runs[item['run_id']]
-        found = trip(number, date.fromisoformat(day), item['stops'], table[number], places)
+        found = trip(number, date.fromisoformat(day), item['stops'], table[number], places, counts)
         kept = clean(found)
         counts['trips'] += 1
         counts['without any time'] += not found.events
