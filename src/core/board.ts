@@ -113,6 +113,7 @@ export function stationEvents(
       posted !== undefined ||
       (fix?.network && fresh(fix, ts)) ||
       fix?.revisedDeparture !== undefined ||
+      fix?.own ||
       (dep ? call?.departure : call?.arrival) !== undefined
         ? Math.round((at - scheduled) / MIN)
         : undefined

@@ -1,6 +1,17 @@
 # Connecting live reports
 
-The app has no live source now. Every position comes from the timetable. This page says how to connect a source, such as a partner project, passenger reports or Bangladesh Railway.
+The app has no live source now. Positions come from the timetable and each train's usual delay, corrected by what the visitor reports on their own device. This page says how to connect a source, such as a partner project, passenger reports or Bangladesh Railway.
+
+## What a visitor reports
+
+On a train's page, a visitor can tap "It just arrived" or "It just left" for any stop. The code is in [sightings.ts](../src/core/sightings.ts) and [SeenTrain.tsx](../src/ui/SeenTrain.tsx).
+
+- The tap passes through the same reader as any other report, so the delay is carried along the rest of the route with the train's usual running times.
+- It is saved in the browser for 36 hours. Nothing is sent, so a wrong tap affects one person, who can undo it.
+- If the app has moved on to the next departure, the tap is matched to an earlier run that is up to 16 hours late.
+- The newest tap wins. Older ones that it makes impossible are dropped.
+
+Sharing these reports between visitors needs a small server, limits against false reports, and the visitor's agreement. None of that exists yet.
 
 ## Partners
 

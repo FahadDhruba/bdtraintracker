@@ -27,6 +27,7 @@ import { instant, realTime, simulation, today, MIN, start } from '../core/time'
 import { useServiceChanges } from './useServiceChanges'
 import { lookupCancellation } from '../core/serviceChanges'
 import { useTrainReports } from './useTrainReports'
+import { useSightings } from './useSightings'
 import { useDelays } from './useDelays'
 import { useMystery } from './useMystery'
 import { usePassport } from './usePassport'
@@ -185,7 +186,8 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
   const redirect = useRef(false)
   const [returnPose, setReturnPose] = useState<Pose>()
   const { now, clock, setTime } = useMapClock(three, journey, Boolean(menu || preparing))
-  const updates = useServiceChanges(localFixes, now, clock.live, complete, tracks)
+  const sightings = useSightings(localFixes, now, tracks, complete)
+  const updates = useServiceChanges(sightings.fixes, now, clock.live, complete, tracks)
   const { fixes } = updates
   const [clockBefore, setClockBefore] = useState<typeof clock>()
   const [replayFix, setReplayFix] = useState<Run['fix']>()
@@ -1020,6 +1022,7 @@ export function useDashboard(phase: LoadPhase, priority?: readonly string[]) {
     check,
     fail,
     updates,
+    sightings,
     applyBoard,
     fixes: clock.live ? fixes : {},
     missing,

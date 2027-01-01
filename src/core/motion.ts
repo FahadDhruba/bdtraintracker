@@ -23,6 +23,8 @@ export type Fix = {
   eventIndex?: number
   network?: boolean
   board?: boolean
+  // Seen by this visitor and kept on their device.
+  own?: boolean
   bulletin?: boolean
   plannedCancellation?: boolean
   plannedRoute?: boolean

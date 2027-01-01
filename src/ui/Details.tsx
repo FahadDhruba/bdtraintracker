@@ -40,6 +40,7 @@ import { enquiryUrl, delayTone, readable, SourceLink } from './detailParts'
 import { Equipment } from './Equipment'
 import { TrainStats } from './TrainStats'
 import { Partners } from './Partners'
+import { SeenTrain } from './SeenTrain'
 import { Story } from './Story'
 
 export function TrainTitle({ r, compact = false }: { r: Run; compact?: boolean }) {
@@ -294,7 +295,7 @@ function Journey({ r }: { r: Run }) {
           {report && delay !== undefined ? (
             <div className={'arrival ' + delayTone(delay)} title={observation}>
               <b>{delay === 0 ? 'On time' : (delay > 0 ? '+' : '−') + Math.abs(delay) + 'm'}</b>
-              <small>Last report</small>
+              <small>{r.fix?.own ? 'Your report' : 'Last report'}</small>
             </div>
           ) : (
             <div className="arrival">
@@ -379,25 +380,31 @@ function Journey({ r }: { r: Run }) {
             <i className={report ? 'pulse' : 'soft-dot'} />{' '}
             <span
               className="report-source"
-              title={'Train status · Source updated ' + clock(r.fix.stamp) + ' BST'}
+              title={
+                r.fix.own
+                  ? 'Based on what you reported on this device'
+                  : 'Train status · Source updated ' + clock(r.fix.stamp) + ' BST'
+              }
             >
-              {cancelled
-                ? 'Cancellation update'
-                : r.fix.changedRoute
-                  ? 'Route update'
-                  : r.fix.completed && !r.fix.eventStamp
-                    ? 'Arrival update'
-                    : r.fix.network
-                      ? fresh(r.fix, a.now)
-                        ? 'Map estimate'
-                        : 'Projected since'
-                      : r.fix.held
-                        ? 'Awaiting departure'
-                        : report
-                          ? 'Reported'
-                          : r.fix.eventStamp !== undefined
-                            ? 'Projected since'
-                            : 'Forecast update'}
+              {r.fix.own
+                ? 'Estimated from your report'
+                : cancelled
+                  ? 'Cancellation update'
+                  : r.fix.changedRoute
+                    ? 'Route update'
+                    : r.fix.completed && !r.fix.eventStamp
+                      ? 'Arrival update'
+                      : r.fix.network
+                        ? fresh(r.fix, a.now)
+                          ? 'Map estimate'
+                          : 'Projected since'
+                        : r.fix.held
+                          ? 'Awaiting departure'
+                          : report
+                            ? 'Reported'
+                            : r.fix.eventStamp !== undefined
+                              ? 'Projected since'
+                              : 'Forecast update'}
               {r.fix.station && <span> · {name(r.fix.station)}</span>}
               {' · '}
               <time dateTime={new Date(evidenceTime).toISOString()}>
@@ -461,7 +468,7 @@ function StopTable({ r }: { r: Run }) {
   const nextIndex = r.phase === 'stopped' ? r.index : nextStopIndex(r)
   const recent = recentEvent(r.fix, a.now) && inProgress(r)
   // Show the second column when there is more to say than the booked time.
-  const compare = features.reports || (r.train.usuallyLate && !r.train.external)
+  const compare = features.reports || !!r.fix || (r.train.usuallyLate && !r.train.external)
   const marker =
     r.phase === 'stopped'
       ? r.fix?.calls[nextIndex]?.arrived
@@ -566,7 +573,7 @@ function StopTable({ r }: { r: Run }) {
                         <span>Arrival</span>
                         <b>
                           {fmt(c?.scheduledArrival ?? arr)}
-                          {features.reports &&
+                          {(features.reports || r.fix) &&
                             ' → ' +
                               (c?.arrived
                                 ? fmt(c.arrival!) + ' reported'
@@ -579,7 +586,7 @@ function StopTable({ r }: { r: Run }) {
                         <span>Departure</span>
                         <b>
                           {fmt(c?.scheduledDeparture ?? dep)}
-                          {features.reports &&
+                          {(features.reports || r.fix) &&
                             ' → ' +
                               (c?.departed
                                 ? fmt(c.departure!) + ' reported'
@@ -618,11 +625,13 @@ function StopTable({ r }: { r: Run }) {
       </div>
       <More count={stops.length - limit - startRow} onClick={() => setLimit((v) => v + 40)} />
       <p className="note">
-        {features.reports
-          ? 'Times in BST. A check mark means a reported time. Other times use the timetable or the latest prediction.'
-          : compare
-            ? '“Usually” adds this train’s average delay, spread over its route. It says nothing about today, so come for the scheduled time.'
-            : 'Times in BST, from the timetable. Today’s delays aren’t shown yet.'}
+        {r.fix?.own
+          ? 'Times in BST. A check mark means you reported it. The other times are estimates based on your report.'
+          : features.reports
+            ? 'Times in BST. A check mark means a reported time. Other times use the timetable or the latest prediction.'
+            : compare
+              ? '“Usually” adds this train’s average delay, spread over its route. It says nothing about today, so come for the scheduled time.'
+              : 'Times in BST, from the timetable. Today’s delays aren’t shown yet.'}
       </p>
       <SourceLink href={enquiryUrl}>Bangladesh Railway</SourceLink>
     </div>
@@ -654,6 +663,7 @@ export function TrainPanel() {
       />
       <TrainTitle r={r} />
       <Journey r={r} />
+      <SeenTrain key={r.train.num} r={r} />
       {!r.train.external && <Partners train={r.train} />}
       <nav className="tabs sticky-tabs">
         {(

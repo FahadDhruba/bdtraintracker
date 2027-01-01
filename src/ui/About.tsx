@@ -84,8 +84,12 @@ export function About() {
         Train positions are estimates. We take the published timetable, add the delay each train
         usually has, place it on the mapped track and model how it speeds up and brakes between
         stops. A train that runs on time today will be ahead of its marker. The map has no live
-        reports yet, so it can’t show today’s delay, a cancellation or a changed route. Each train
-        links to live tracking on <Link to={partners.kothay.site}>TrainKothay</Link> and
+        reports yet, so it can’t show today’s delay, a cancellation or a changed route.
+      </p>
+      <p>
+        You can correct a train yourself. Open it and tap “It just arrived” or “It just left” when
+        you see it. We keep that on your device for a day and a half and send it to nobody. Each
+        train links to live tracking on <Link to={partners.kothay.site}>TrainKothay</Link> and
         TrainKothai, where available.
       </p>
       <p>
